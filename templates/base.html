@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{% block title %}CollegeMarket{% endblock %} - Digital Marketplace for College Students</title>
+  <!-- Poppins Typography (Local Vendor) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts/poppins.css') }}"/>
+  <!-- Bootstrap 5 CSS (Local Vendor) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}"/>
+  <!-- FontAwesome 6 (Local Vendor) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}"/>
+  <!-- Global Aurora Flow Design System -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261203v1') }}"/>
+</head>
+<body class="d-flex flex-column min-vh-100 {% block body_class %}{% endblock %}">
+
+<!-- GLOBAL "AURORA FLOW" ANIMATED BACKGROUND -->
+<div class="cm-aurora-bg d-print-none" aria-hidden="true">
+  <div class="cm-aurora-mesh"></div>
+  <div class="cm-aurora-halo"></div>
+  <div class="cm-aurora-bokeh" id="cmAuroraBokeh"></div>
+  <div class="cm-aurora-wave cm-wave-back"></div>
+  <div class="cm-aurora-wave cm-wave-mid"></div>
+  <div class="cm-aurora-wave cm-wave-front"></div>
+  <div class="cm-aurora-grain"></div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark cm-navbar sticky-top d-print-none">
+  <div class="container">
+    <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-white" href="{{ url_for('index') }}">
+      <span class="cm-brand-badge">
+        <i class="fas fa-graduation-cap"></i>
+      </span>
+      <span style="letter-spacing: -0.2px;">College<span style="color: var(--cm-base);">Market</span></span>
+    </a>
+
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <!-- Search bar in navbar -->
+      <form class="d-flex mx-lg-4 my-2 my-lg-0 flex-grow-1" action="{{ url_for('products') }}" method="GET" style="max-width: 480px;">
+        <div class="cm-nav-search d-flex align-items-center w-100 ps-2 pe-1">
+          <input class="form-control border-0 shadow-none" type="search" name="search"
+                 placeholder="Search books, notes, calculators, electronics..."
+                 value="{{ request.args.get('search', '') }}">
+          <button class="cm-nav-search-btn flex-shrink-0" type="submit" aria-label="Search products">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+      </form>
+
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        <li class="nav-item">
+          <a class="nav-link fw-semibold" href="{{ url_for('products') }}">
+            <i class="fas fa-compass me-1" style="color: var(--cm-base);"></i>Explore
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link btn btn-sm px-3 mx-lg-1 my-1 my-lg-0 text-white rounded-pill border border-light border-opacity-25"
+             style="background: rgba(255,255,255,0.1);" href="{{ url_for('add_product') }}">
+            <i class="fas fa-plus-circle me-1" style="color: var(--cm-base);"></i>Sell Item
+          </a>
+        </li>
+
+        {% if session.user_id %}
+          <!-- Wishlist Link -->
+          <li class="nav-item position-relative">
+            <a class="nav-link text-white" href="{{ url_for('wishlist') }}" title="Wishlist">
+              <i class="fas fa-heart"></i>
+              {% if wishlist_count > 0 %}
+                <span class="badge rounded-pill position-absolute top-0 start-100 translate-middle"
+                      style="background: var(--cm-rose); color: #fff;">{{ wishlist_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+
+          <!-- Messages Link -->
+          <li class="nav-item position-relative mx-lg-1">
+            <a class="nav-link text-white" href="{{ url_for('messages') }}" title="Messages">
+              <i class="fas fa-envelope"></i>
+              <span id="navUnreadMessagesBadge"
+                    class="badge rounded-pill position-absolute top-0 start-100 translate-middle {% if unread_messages <= 0 %}d-none{% endif %}"
+                    style="background: var(--cm-base); color: var(--cm-navy-deep);">{{ unread_messages }}</span>
+            </a>
+          </li>
+
+          <!-- Cart Link -->
+          <li class="nav-item position-relative mx-lg-1 me-lg-2">
+            <a class="nav-link text-white" href="{{ url_for('cart') }}" title="Cart">
+              <i class="fas fa-shopping-cart"></i>
+              {% if cart_count > 0 %}
+                <span class="badge rounded-pill position-absolute top-0 start-100 translate-middle"
+                      style="background: var(--cm-rose); color: #fff;">{{ cart_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+
+          <!-- User Profile Dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" data-bs-toggle="dropdown">
+              <img src="{{ url_for('static', filename='uploads/' + (session.profile or 'default_avatar.png')) }}"
+                   alt="Avatar" class="rounded-circle me-2 border border-2"
+                   style="width: 32px; height: 32px; object-fit: cover; border-color: var(--cm-base) !important;">
+              <span class="fw-semibold">{{ session.name }}</span>
+              {% if session.role == 'Admin' %}
+                <span class="badge ms-2 rounded-pill" style="background: var(--cm-rose); color: #fff;">Admin</span>
+              {% else %}
+                <span class="badge ms-2 rounded-pill" style="background: var(--cm-base); color: var(--cm-navy-deep);">Student</span>
+              {% endif %}
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end mt-2">
+              <li class="px-3 py-2 rounded-3 mb-1" style="background: rgba(238,226,220,0.7);">
+                <small class="text-muted d-block">Signed in as</small>
+                <strong style="color: var(--cm-navy);">{{ session.email }}</strong>
+              </li>
+              {% if session.role == 'Admin' %}
+                <li><a class="dropdown-item py-2 fw-semibold" style="color: var(--cm-navy);" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-shield-alt me-2" style="color: var(--cm-rose);"></i>Open Admin Panel</a></li>
+                <li><hr class="dropdown-divider my-1"></li>
+              {% else %}
+                <li><a class="dropdown-item py-2" href="{{ url_for('dashboard') }}"><i class="fas fa-columns me-2" style="color: var(--cm-navy);"></i>My Dashboard</a></li>
+                <li><a class="dropdown-item py-2" href="{{ url_for('seller_orders') }}"><i class="fas fa-store me-2" style="color: var(--cm-rose);"></i>Seller Received Orders</a></li>
+                <li><a class="dropdown-item py-2" href="{{ url_for('orders') }}"><i class="fas fa-box-open me-2 text-success"></i>My Orders</a></li>
+              {% endif %}
+              <li><a class="dropdown-item py-2" href="{{ url_for('profile') }}"><i class="fas fa-id-card me-2 text-muted"></i>Profile Settings</a></li>
+              <li><hr class="dropdown-divider my-1"></li>
+              <li><a class="dropdown-item py-2 text-danger" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="nav-link btn btn-sm px-3 me-2 rounded-pill border border-light border-opacity-50 text-white" href="{{ url_for('login') }}">
+              <i class="fas fa-sign-in-alt me-1"></i>Login
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link btn btn-cm-rose btn-sm px-3 text-white fw-bold rounded-pill shadow-sm" href="{{ url_for('register') }}">
+              <i class="fas fa-user-plus me-1"></i>Register
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- FLASH MESSAGES -->
+<div class="container cm-flash-wrap mt-3 d-print-none">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} cm-flash-alert alert-dismissible fade show rounded-4 d-flex align-items-center mb-2" role="alert">
+        {% if cat == 'success' %}
+          <i class="fas fa-check-circle me-2 fs-5 text-success"></i>
+        {% elif cat == 'danger' %}
+          <i class="fas fa-exclamation-circle me-2 fs-5 text-danger"></i>
+        {% elif cat == 'warning' %}
+          <i class="fas fa-exclamation-triangle me-2 fs-5 text-warning"></i>
+        {% else %}
+          <i class="fas fa-info-circle me-2 fs-5" style="color: var(--cm-rose);"></i>
+        {% endif %}
+        <div class="fw-medium">{{ msg }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- PAGE CONTENT -->
+<main class="flex-grow-1 cm-main-shell">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- FOOTER -->
+<footer class="mt-5 py-4 cm-footer d-print-none">
+  <div class="container">
+    <div class="row gy-4 align-items-center">
+      <div class="col-md-6 text-center text-md-start">
+        <h5 class="fw-bold mb-1 text-white">
+          <i class="fas fa-graduation-cap me-2" style="color: var(--cm-base);"></i>College<span style="color: var(--cm-base);">Market</span>
+        </h5>
+        <p class="small mb-0" style="color: rgba(238, 226, 220, 0.78);">Empowering student peer-to-peer commerce: Buy textbooks, stationery, calculators &amp; electronics safely on campus.</p>
+      </div>
+      <div class="col-md-6 text-center text-md-end">
+        <div class="mb-2 d-flex justify-content-center justify-content-md-end gap-3 flex-wrap">
+          <a href="{{ url_for('products') }}" class="cm-footer-link small">Buy Products</a>
+          <a href="{{ url_for('add_product') }}" class="cm-footer-link small">Sell Products</a>
+          {% if session.user_id %}
+            <a href="{{ url_for('dashboard') }}" class="cm-footer-link small">Dashboard</a>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="cm-footer-link small">Login</a>
+          {% endif %}
+        </div>
+        <small style="color: rgba(238, 226, 220, 0.68);">&copy; {{ current_year }} Digital Marketplace for College Students. All rights reserved.</small>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Bootstrap 5 JS (Local Vendor) -->
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='20261203v1') }}"></script>
+</body>
+</html>

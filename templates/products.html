@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% block title %}Search & Browse Products{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item active">Buy Products</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);">
+        <i class="fas fa-shopping-bag me-2" style="color: var(--cm-rose);"></i>Campus Marketplace
+      </h2>
+      <p class="text-muted small mb-0">Search, compare and buy quality items from fellow students</p>
+    </div>
+    <div>
+      <a href="{{ url_for('add_product') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+        <i class="fas fa-plus me-1"></i>Sell Your Own Item
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- FILTER SIDEBAR -->
+    <div class="col-lg-3">
+      <div class="card rounded-4 p-4 sticky-top bg-white" style="top: 85px;">
+        <h5 class="fw-bold mb-3 d-flex align-items-center justify-content-between" style="color: var(--cm-navy);">
+          <span><i class="fas fa-sliders-h me-2" style="color: var(--cm-rose);"></i>Filter Products</span>
+          <a href="{{ url_for('products') }}" class="text-decoration-none small" style="color: var(--cm-rose);">Reset</a>
+        </h5>
+
+        <form action="{{ url_for('products') }}" method="GET">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Keywords</label>
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="Book title, calculator, notes..." value="{{ search }}">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Category</label>
+            <select name="category" class="form-select form-select-sm">
+              <option value="">All Categories</option>
+              {% for c in categories %}
+                <option value="{{ c.category_id }}" {% if selected_cat|string == c.category_id|string %}selected{% endif %}>
+                  {{ c.category_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Condition</label>
+            <select name="condition" class="form-select form-select-sm">
+              <option value="">Any Condition</option>
+              <option value="New" {% if selected_condition == 'New' %}selected{% endif %}>New</option>
+              <option value="Like New" {% if selected_condition == 'Like New' %}selected{% endif %}>Like New</option>
+              <option value="Good" {% if selected_condition == 'Good' %}selected{% endif %}>Good</option>
+              <option value="Fair" {% if selected_condition == 'Fair' %}selected{% endif %}>Fair</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Listing Source</label>
+            <select name="seller_type" class="form-select form-select-sm">
+              <option value="">All Listings</option>
+              <option value="official" {% if selected_seller_type == 'official' %}selected{% endif %}>Official CollegeMarket</option>
+              <option value="student" {% if selected_seller_type == 'student' %}selected{% endif %}>Student Sellers</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Price Range (₹)</label>
+            <div class="row g-2">
+              <div class="col-6">
+                <input type="number" step="0.01" name="min_price" class="form-control form-control-sm" placeholder="Min" value="{{ min_price }}">
+              </div>
+              <div class="col-6">
+                <input type="number" step="0.01" name="max_price" class="form-control form-control-sm" placeholder="Max" value="{{ max_price }}">
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label small fw-semibold">Sort By</label>
+            <select name="sort" class="form-select form-select-sm">
+              <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+              <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+              <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold">
+            <i class="fas fa-filter me-1"></i>Apply Filters
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- PRODUCT LISTINGS -->
+    <div class="col-lg-9">
+      <div class="d-flex justify-content-between align-items-center mb-3 px-2">
+        <span class="small fw-medium" style="color: var(--cm-navy);">
+          Showing <strong>{{ products|length }}</strong> of <strong>{{ total_count }}</strong> available item(s)
+          {% if search %}for "<strong>{{ search }}</strong>"{% endif %}
+        </span>
+      </div>
+
+      {% if products|length == 0 %}
+        <div class="card rounded-4 text-center p-5 bg-white">
+          <div class="mb-3 display-4" style="color: var(--cm-rose);">
+            <i class="fas fa-search-minus"></i>
+          </div>
+          <h4 class="fw-bold" style="color: var(--cm-navy);">No Products Found</h4>
+          <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
+            We couldn't find any campus listings matching your search or filters. You can search again with broader terms or clear your filters to view all listings.
+          </p>
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <a href="{{ url_for('products') }}" class="btn btn-cm-rose rounded-pill px-4 fw-bold shadow-sm">
+              <i class="fas fa-redo me-2"></i>Search Again (Reset Filters)
+            </a>
+            <a href="{{ url_for('add_product') }}" class="btn btn-outline-primary rounded-pill px-4">
+              <i class="fas fa-plus me-1"></i>Post a Wanted Item
+            </a>
+          </div>
+        </div>
+      {% else %}
+        <div class="row g-4">
+          {% for p in products %}
+            <div class="col-sm-6 col-md-6 col-xl-4">
+              <div class="card h-100 product-card position-relative rounded-4 overflow-hidden bg-white">
+                <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1" style="z-index: 2;">
+                  {% if p.is_official or p.seller_role == 'Admin' %}
+                    <span class="badge cm-badge-official rounded-pill px-2"><i class="fas fa-certificate me-1"></i>Official CollegeMarket</span>
+                  {% endif %}
+                  {% if p.is_featured %}
+                    <span class="badge rounded-pill px-2" style="background: var(--cm-base); color: var(--cm-navy-deep);"><i class="fas fa-star me-1"></i>Featured</span>
+                  {% endif %}
+                  <span class="badge rounded-pill px-2" style="background: rgba(255,255,255,0.92); color: var(--cm-navy);">{{ p.condition }}</span>
+                  <span class="badge bg-dark bg-opacity-75 rounded-pill px-2">{{ p.category_name }}</span>
+                </div>
+
+                <div class="position-absolute top-0 end-0 m-3" style="z-index: 2;">
+                  <form action="{{ url_for('add_to_wishlist', pid=p.product_id) }}" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Add to Wishlist">
+                      <i class="far fa-heart text-danger"></i>
+                    </button>
+                  </form>
+                </div>
+
+                <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="product-img-wrap d-block">
+                  <img src="{{ url_for('static', filename='uploads/' + (p.image or 'default_product.png')) }}"
+                       alt="{{ p.product_name }}">
+                </a>
+
+                <div class="card-body d-flex flex-column p-3">
+                  <h6 class="card-title fw-bold mb-1">
+                    <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="text-decoration-none hover-primary" style="color: var(--cm-navy);">
+                      {{ p.product_name }}
+                    </a>
+                  </h6>
+
+                  <p class="text-muted small flex-grow-1 mb-2">
+                    {{ p.description[:75] }}{% if p.description|length > 75 %}...{% endif %}
+                  </p>
+
+                  <div class="d-flex align-items-center mb-2">
+                    {% if p.review_count and p.review_count > 0 %}
+                      {% set r = (p.avg_rating or 0)|round|int %}
+                      <div class="text-warning small me-2">
+                        {% for _ in range(r) %}<i class="fas fa-star"></i>{% endfor %}
+                        {% for _ in range(5 - r) %}<i class="far fa-star"></i>{% endfor %}
+                      </div>
+                      <small class="text-muted fw-semibold">{{ "%.1f"|format(p.avg_rating) }} ({{ p.review_count }})</small>
+                    {% else %}
+                      <small class="text-muted"><i class="far fa-star me-1"></i>No Reviews Yet</small>
+                    {% endif %}
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top mt-auto">
+                    <div class="flex-grow-1 min-w-0 overflow-hidden">
+                      {% if p.is_official or p.seller_role == 'Admin' %}
+                        <small class="fw-semibold d-block text-truncate" style="color: var(--cm-rose);"><i class="fas fa-certificate me-1"></i>CollegeMarket Official</small>
+                      {% else %}
+                        <small class="text-muted d-block text-truncate">Seller: {{ p.seller_name }}</small>
+                      {% endif %}
+                      <span class="fw-bold d-block text-truncate" style="font-size: 1.05rem; color: var(--cm-navy);">₹{{ "%.2f"|format(p.price) }}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                      <a href="{{ url_for('product_detail', pid=p.product_id) }}"
+                         class="btn btn-outline-secondary btn-sm rounded-circle flex-shrink-0"
+                         style="width: 30px; height: 30px; display: inline-grid; place-items: center; padding: 0;"
+                         title="View Details">
+                        <i class="fas fa-eye small"></i>
+                      </a>
+                      <form action="{{ url_for('add_to_cart', pid=p.product_id) }}" method="POST" class="d-inline flex-shrink-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-2 py-1 text-nowrap" style="font-size: 0.8rem;" title="Add to Cart">
+                          <i class="fas fa-cart-plus me-1"></i>Add
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% include '_pagination.html' %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

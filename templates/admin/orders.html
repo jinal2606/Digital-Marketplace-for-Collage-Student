@@ -1,0 +1,131 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Manage Orders - Admin{% endblock %}
+
+{% block admin_content %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none">Admin</a></li>
+      <li class="breadcrumb-item active">Orders</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);"><i class="fas fa-receipt me-2" style="color: var(--cm-rose);"></i>Campus Order &amp; Payment Ledger</h2>
+      <p class="text-muted small mb-0">Search, filter, inspect meetup points, and manage campus purchase orders</p>
+    </div>
+    <a href="{{ url_for('admin_export_orders_csv') }}" class="btn btn-primary btn-sm rounded-pill px-3">
+      <i class="fas fa-file-csv me-1"></i>Export CSV
+    </a>
+  </div>
+
+  <!-- Search & Status Filter -->
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form action="{{ url_for('admin_orders') }}" method="GET" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="search" class="form-control form-control-sm rounded-pill px-3"
+               placeholder="Search Order ID, Buyer Name, Email, or TXN ID..." value="{{ search }}">
+      </div>
+      <div class="col-md-4">
+        <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="">All Order Statuses</option>
+          <option value="Confirmed" {% if selected_status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+          <option value="In Progress" {% if selected_status == 'In Progress' %}selected{% endif %}>In Progress</option>
+          <option value="Delivered" {% if selected_status == 'Delivered' %}selected{% endif %}>Delivered</option>
+          <option value="Cancelled" {% if selected_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 flex-grow-1">
+          <i class="fas fa-search me-1"></i>Filter
+        </button>
+        {% if search or selected_status %}
+          <a href="{{ url_for('admin_orders') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Order ID</th>
+            <th>Buyer</th>
+            <th>Products &amp; Meetup</th>
+            <th>Date</th>
+            <th class="text-center">Total Amount</th>
+            <th class="text-center">Payment</th>
+            <th class="text-center">Status</th>
+            <th class="text-end pe-4">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if orders|length == 0 %}
+            <tr>
+              <td colspan="8" class="text-center py-4 text-muted">No matching orders found.</td>
+            </tr>
+          {% else %}
+            {% for o in orders %}
+              <tr>
+                <td class="ps-4 py-3 fw-bold text-primary">#ORD-{{ o.order_id }}</td>
+                <td>
+                  <strong class="d-block text-dark">{{ o.buyer_name }}</strong>
+                  <small class="text-muted">{{ o.buyer_email }}</small>
+                </td>
+                <td class="small" style="max-width: 240px;">
+                  <div class="fw-semibold text-dark text-truncate" title="{{ o.product_summary or '' }}">
+                    {{ o.product_summary or (o.total_items ~ ' item(s)') }}
+                  </div>
+                  <div class="text-muted mt-1">
+                    <i class="fas fa-map-marker-alt text-primary me-1"></i>{{ o.meetup_point or 'Not specified' }}
+                  </div>
+                  {% if o.delivery_note %}
+                    <small class="text-secondary d-block text-truncate" title="{{ o.delivery_note }}">
+                      Note: {{ o.delivery_note }}
+                    </small>
+                  {% endif %}
+                </td>
+                <td class="small text-muted">{{ o.order_date[:16] }}</td>
+                <td class="text-center fw-bold">₹{{ "%.2f"|format(o.total_amount) }}</td>
+                <td class="text-center">
+                  <span class="badge bg-light text-dark border">
+                    {{ o.payment_method or 'Cash' }}
+                  </span>
+                  {% if o.payment_status %}
+                    <span class="badge {% if o.payment_status in ('Failed', 'Cancelled', 'Refunded') %}bg-secondary{% else %}bg-success{% endif %} ms-1">
+                      {{ o.payment_status }}
+                    </span>
+                  {% endif %}
+                  {% if o.transaction_id %}
+                    <small class="d-block text-muted mt-1 font-monospace" style="font-size: 0.7rem;">{{ o.transaction_id }}</small>
+                  {% endif %}
+                </td>
+                <td class="text-center">
+                  <!-- Status update form -->
+                  <form action="{{ url_for('admin_update_order_status', order_id=o.order_id) }}" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <select name="status" class="form-select form-select-sm rounded-pill d-inline-block w-auto" onchange="this.form.submit()">
+                      <option value="Confirmed" {% if o.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                      <option value="In Progress" {% if o.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                      <option value="Delivered" {% if o.status == 'Delivered' %}selected{% endif %}>Delivered</option>
+                      <option value="Cancelled" {% if o.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                  </form>
+                </td>
+                <td class="text-end pe-4">
+                  <a href="{{ url_for('order_detail', order_id=o.order_id) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    Receipt
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include '_pagination.html' %}
+{% endblock %}

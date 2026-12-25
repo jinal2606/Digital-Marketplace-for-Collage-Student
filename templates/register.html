@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% block title %}Student Registration{% endblock %}
+
+{% block content %}
+<div class="cm-auth-stage">
+  <div class="cm-card-wrap cm-card-wrap-wide">
+    <div class="cm-auth-card">
+
+      <div class="cm-cap-badge">
+        <i class="fas fa-user-plus"></i>
+      </div>
+
+      <header class="cm-card-head cm-anim cm-d1">
+        <h2>Create Student Account</h2>
+        <p>Join your verified campus marketplace community</p>
+      </header>
+
+      <form id="registerForm" action="{{ url_for('register') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="cm-field-group cm-anim cm-d2">
+          <label class="cm-field-label" for="name">
+            <span>Full Name <span class="text-danger">*</span></span>
+          </label>
+          <div class="cm-field">
+            <i class="fas fa-user"></i>
+            <input type="text" id="name" name="name" placeholder="e.g. Rahul Sharma" value="{{ name or '' }}" required autofocus>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="cm-field-group cm-anim cm-d2">
+              <label class="cm-field-label" for="email">
+                <span>College Email Address <span class="text-danger">*</span></span>
+              </label>
+              <div class="cm-field">
+                <i class="fas fa-envelope"></i>
+                <input type="email" id="email" name="email" placeholder="e.g. rahul@college.com" value="{{ email or '' }}" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="cm-field-group cm-anim cm-d2">
+              <label class="cm-field-label" for="phone"><span>Phone / WhatsApp</span></label>
+              <div class="cm-field">
+                <i class="fas fa-phone"></i>
+                <input type="text" id="phone" name="phone" placeholder="e.g. 9876543210" value="{{ phone or '' }}">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cm-anim cm-d3 mb-3 px-3 py-2 rounded-3 small d-flex align-items-center gap-2"
+             style="background: rgba(238,226,220,0.7); border: 1px solid var(--cm-line); color: var(--cm-ink);">
+          <i class="fas fa-user-graduate" style="color: var(--cm-navy);"></i>
+          <span>New public accounts are registered as <strong>College Student (Buyer &amp; Seller)</strong>.</span>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="cm-field-group cm-anim cm-d3">
+              <label class="cm-field-label" for="regPassword">
+                <span>Password <span class="text-danger">*</span></span>
+              </label>
+              <div class="cm-field">
+                <i class="fas fa-lock"></i>
+                <input type="password" id="regPassword" name="password" placeholder="Min. 6 chars" minlength="6" required>
+                <button type="button" class="cm-pw-toggle" data-target="regPassword" aria-label="Show password" aria-pressed="false">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="cm-field-group cm-anim cm-d3">
+              <label class="cm-field-label" for="regConfirmPassword">
+                <span>Confirm Password <span class="text-danger">*</span></span>
+              </label>
+              <div class="cm-field">
+                <i class="fas fa-shield-alt"></i>
+                <input type="password" id="regConfirmPassword" name="confirm_password" placeholder="Re-enter password" minlength="6" required>
+                <button type="button" class="cm-pw-toggle" data-target="regConfirmPassword" aria-label="Show password" aria-pressed="false">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cm-info-chip cm-anim cm-d4">
+          <i class="fas fa-envelope-open-text"></i>
+          <span>A <strong>6-digit verification code (OTP)</strong> will be sent to your college email to verify your identity.</span>
+        </div>
+
+        <button type="submit" id="registerBtn" class="cm-btn-otp cm-anim cm-d5">
+          <span>
+            <span id="btnSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+            <span id="btnText"><i class="fas fa-paper-plane me-2"></i>Send Verification Code (OTP)</span>
+          </span>
+        </button>
+
+        <div class="cm-form-footer cm-anim cm-d6">
+          Already have an account? <a href="{{ url_for('login') }}" class="cm-link-accent">Log in here</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="cm-trust">
+    <i class="fas fa-shield-halved"></i>
+    <span>Encrypted &middot; Verified &middot; Student-only access</span>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('registerForm');
+    var btn = document.getElementById('registerBtn');
+    var spinner = document.getElementById('btnSpinner');
+    var text = document.getElementById('btnText');
+
+    form.addEventListener('submit', function(e) {
+      if (!form.checkValidity()) {
+        return;
+      }
+      var p1 = form.querySelector('input[name="password"]').value;
+      var p2 = form.querySelector('input[name="confirm_password"]').value;
+      if (p1 !== p2) {
+        return;
+      }
+      e.preventDefault();
+      btn.disabled = true;
+      spinner.classList.remove('d-none');
+      text.innerHTML = 'Sending OTP to email... Please wait';
+      form.submit();
+    });
+  });
+</script>
+{% endblock %}

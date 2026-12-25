@@ -1,0 +1,165 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Meetup Locations - Admin{% endblock %}
+
+{% block admin_content %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none">Admin</a></li>
+      <li class="breadcrumb-item active">Meetup Locations</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);"><i class="fas fa-map-marked-alt me-2" style="color: var(--cm-rose);"></i>Approved Meetup Locations</h2>
+      <p class="text-muted small mb-0">Manage safe on-campus handover spots available to students during checkout</p>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Locations List -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Location Name</th>
+                <th>Campus / Building</th>
+                <th class="text-center">Status</th>
+                <th class="text-end pe-4">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if locations|length == 0 %}
+                <tr>
+                  <td colspan="4" class="text-center py-4 text-muted">No meetup locations defined.</td>
+                </tr>
+              {% else %}
+                {% for loc in locations %}
+                  <tr>
+                    <td class="ps-4 py-3">
+                      <strong class="d-block text-dark">{{ loc.location_name }}</strong>
+                      <small class="text-muted">{{ loc.description or 'No description' }}</small>
+                    </td>
+                    <td class="small">{{ loc.campus_building or '-' }}</td>
+                    <td class="text-center">
+                      <form action="{{ url_for('admin_toggle_meetup_location', lid=loc.location_id) }}" method="POST" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <button type="submit"
+                                class="btn btn-sm rounded-pill px-3 {% if loc.is_active %}btn-outline-success{% else %}btn-outline-secondary{% endif %}">
+                          {% if loc.is_active %}Active{% else %}Inactive{% endif %}
+                        </button>
+                      </form>
+                    </td>
+                    <td class="text-end pe-4">
+                      <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-primary edit-loc-btn"
+                                data-bs-toggle="modal" data-bs-target="#editLocationModal"
+                                data-id="{{ loc.location_id }}"
+                                data-name="{{ loc.location_name }}"
+                                data-building="{{ loc.campus_building or '' }}"
+                                data-desc="{{ loc.description or '' }}"
+                                data-active="{{ loc.is_active }}">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <form action="{{ url_for('admin_delete_meetup_location', lid=loc.location_id) }}" method="POST" class="d-inline"
+                              onsubmit="return confirm('Delete this meetup location? Existing historical orders will remain untouched.');">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                          <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Location Card -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h5 class="fw-bold mb-3 text-dark"><i class="fas fa-plus-circle text-primary me-2"></i>Add Meetup Location</h5>
+        <form action="{{ url_for('admin_save_meetup_location') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Location Name <span class="text-danger">*</span></label>
+            <input type="text" name="location_name" class="form-control rounded-3" maxlength="150"
+                   placeholder="e.g. Student Activity Center" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Campus / Building Name</label>
+            <input type="text" name="campus_building" class="form-control rounded-3" maxlength="120"
+                   placeholder="e.g. SAC Ground Floor Lobby">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Description / Landmark</label>
+            <textarea name="description" class="form-control rounded-3" rows="2" maxlength="500"
+                      placeholder="Clear landmark near security desk or seating area..."></textarea>
+          </div>
+          <div class="form-check form-switch mb-4">
+            <input class="form-check-input" type="checkbox" name="is_active" value="1" id="addLocActive" checked>
+            <label class="form-check-label small fw-semibold" for="addLocActive">Active at Student Checkout</label>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">
+            <i class="fas fa-check me-1"></i>Save Location
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Meetup Location Modal -->
+  <div class="modal fade" id="editLocationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4">
+        <form action="{{ url_for('admin_save_meetup_location') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="location_id" id="editLocId">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold"><i class="fas fa-edit text-primary me-2"></i>Edit Meetup Location</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Location Name <span class="text-danger">*</span></label>
+              <input type="text" name="location_name" id="editLocName" class="form-control rounded-3" maxlength="150" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Campus / Building Name</label>
+              <input type="text" name="campus_building" id="editLocBuilding" class="form-control rounded-3" maxlength="120">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Description</label>
+              <textarea name="description" id="editLocDesc" class="form-control rounded-3" rows="2" maxlength="500"></textarea>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="is_active" value="1" id="editLocActive">
+              <label class="form-check-label small fw-semibold" for="editLocActive">Active at Student Checkout</label>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.edit-loc-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.getElementById('editLocId').value = btn.getAttribute('data-id') || '';
+        document.getElementById('editLocName').value = btn.getAttribute('data-name') || '';
+        document.getElementById('editLocBuilding').value = btn.getAttribute('data-building') || '';
+        document.getElementById('editLocDesc').value = btn.getAttribute('data-desc') || '';
+        document.getElementById('editLocActive').checked = btn.getAttribute('data-active') === '1';
+      });
+    });
+  </script>
+{% endblock %}

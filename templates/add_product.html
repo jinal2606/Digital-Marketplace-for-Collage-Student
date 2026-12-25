@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+{% block title %}Sell a Product{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+      <li class="breadcrumb-item active">Sell Product</li>
+    </ol>
+  </nav>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card rounded-4 overflow-hidden bg-white">
+        <div class="card-header p-4 cm-hero-banner">
+          <span class="badge px-3 py-1 rounded-pill fw-bold mb-2" style="background: var(--cm-base); color: var(--cm-navy-deep);">Sell Branch</span>
+          <h3 class="fw-bold mb-1"><i class="fas fa-plus-circle me-2" style="color: var(--cm-base);"></i>List an Item for Sale</h3>
+          <p class="mb-0 small" style="color: rgba(238,226,220,0.85);">
+            System Flow: Enter Product Details &rarr; Validate / Verify Details &rarr; Product Posted &amp; Listed &rarr; Update Product Database
+          </p>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+          <form action="{{ url_for('add_product') }}" method="POST" enctype="multipart/form-data" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+            <div class="mb-3">
+              <label class="form-label fw-bold">Product Title <span class="text-danger">*</span></label>
+              <input type="text" name="product_name" class="form-control"
+                     placeholder="e.g. Higher Engineering Mathematics (B.S. Grewal) 44th Ed."
+                     value="{{ name or '' }}" required minlength="3">
+              <div class="form-text small">Use a clear descriptive title to help fellow students find your item quickly.</div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Category <span class="text-danger">*</span></label>
+                <select name="category_id" class="form-select" required>
+                  <option value="">Select a Category...</option>
+                  {% for c in categories %}
+                    <option value="{{ c.category_id }}" {% if selected_cat|string == c.category_id|string %}selected{% endif %}>
+                      {{ c.category_name }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Condition <span class="text-danger">*</span></label>
+                <select name="condition" class="form-select" required>
+                  <option value="Like New" {% if selected_cond == 'Like New' %}selected{% endif %}>Like New (Barely used, crisp pages)</option>
+                  <option value="New" {% if selected_cond == 'New' %}selected{% endif %}>New (Unused in original packaging)</option>
+                  <option value="Good" {% if selected_cond == 'Good' or not selected_cond %}selected{% endif %}>Good (Normal wear, fully functional)</option>
+                  <option value="Fair" {% if selected_cond == 'Fair' %}selected{% endif %}>Fair (Noticeable wear/pencil marks)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Selling Price (₹) <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text fw-bold">₹</span>
+                  <input type="number" step="0.01" min="1" name="price" class="form-control"
+                         placeholder="e.g. 350.00" value="{{ price or '' }}" required>
+                </div>
+                <div class="form-text small">Student fair-pricing: recommended 40-70% of original MRP.</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Product Photos (Up to 5)</label>
+                <input type="file" name="images" class="form-control" accept="image/*" multiple>
+                <div class="form-text small">Upload up to 5 photos (PNG, JPG, JPEG, GIF, WEBP, max 5 MB each).</div>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-bold">Item Description &amp; Details</label>
+              <textarea name="description" class="form-control" rows="4"
+                        placeholder="Mention semester applicability, edition, included accessories (cables, cover), reason for selling...">{{ description or '' }}</textarea>
+            </div>
+
+            <div class="cm-info-chip mb-4">
+              <i class="fas fa-clipboard-check fs-5"></i>
+              <div>
+                <strong class="d-block" style="color: var(--cm-navy);">Automated Detail Verification</strong>
+                <span>By posting, you confirm you are currently a college student selling genuine academic or personal goods. Your item will be listed with 'available' status immediately.</span>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                Cancel
+              </a>
+              <button type="submit" class="btn btn-cm-rose btn-lg rounded-pill px-5 fw-bold shadow-sm">
+                <i class="fas fa-check-circle me-2"></i>Verify &amp; Post Listing
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

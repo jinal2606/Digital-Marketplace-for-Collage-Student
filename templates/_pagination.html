@@ -1,0 +1,27 @@
+{% if total_pages and total_pages > 1 %}
+<nav aria-label="Page navigation" class="mt-4">
+  <ul class="pagination justify-content-center mb-0 gap-1">
+    {% set q_args = request.args.to_dict(flat=True) %}
+    <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+      {% set _ = q_args.update({'page': page - 1}) %}
+      <a class="page-link rounded-pill px-3" href="{{ url_for(request.endpoint, **q_args) }}" tabindex="-1">Previous</a>
+    </li>
+
+    {% for p_num in range(1, total_pages + 1) %}
+      {% if p_num == 1 or p_num == total_pages or (p_num >= page - 2 and p_num <= page + 2) %}
+        {% set _ = q_args.update({'page': p_num}) %}
+        <li class="page-item {% if p_num == page %}active{% endif %}">
+          <a class="page-link rounded-pill px-3" href="{{ url_for(request.endpoint, **q_args) }}">{{ p_num }}</a>
+        </li>
+      {% elif p_num == page - 3 or p_num == page + 3 %}
+        <li class="page-item disabled"><span class="page-link rounded-pill px-3">&hellip;</span></li>
+      {% endif %}
+    {% endfor %}
+
+    <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+      {% set _ = q_args.update({'page': page + 1}) %}
+      <a class="page-link rounded-pill px-3" href="{{ url_for(request.endpoint, **q_args) }}">Next</a>
+    </li>
+  </ul>
+</nav>
+{% endif %}

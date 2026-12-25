@@ -1,0 +1,106 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Review Moderation - Admin{% endblock %}
+
+{% block admin_content %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none">Admin</a></li>
+      <li class="breadcrumb-item active">Review Moderation</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);"><i class="fas fa-star text-warning me-2"></i>Student Review Moderation</h2>
+      <p class="text-muted small mb-0">Inspect verified buyer reviews and remove inappropriate or spam comments</p>
+    </div>
+  </div>
+
+  <!-- Search & Rating Filter -->
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form action="{{ url_for('admin_reviews') }}" method="GET" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="search" class="form-control form-control-sm rounded-pill px-3"
+               placeholder="Search by product name, student name, or comment..." value="{{ search }}">
+      </div>
+      <div class="col-md-4">
+        <select name="rating" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="">All Star Ratings</option>
+          <option value="5" {% if selected_rating == '5' %}selected{% endif %}>5 Stars</option>
+          <option value="4" {% if selected_rating == '4' %}selected{% endif %}>4 Stars</option>
+          <option value="3" {% if selected_rating == '3' %}selected{% endif %}>3 Stars</option>
+          <option value="2" {% if selected_rating == '2' %}selected{% endif %}>2 Stars</option>
+          <option value="1" {% if selected_rating == '1' %}selected{% endif %}>1 Star</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 flex-grow-1">
+          <i class="fas fa-search me-1"></i>Filter
+        </button>
+        {% if search or selected_rating %}
+          <a href="{{ url_for('admin_reviews') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">ID</th>
+            <th>Student</th>
+            <th>Product</th>
+            <th class="text-center">Rating</th>
+            <th>Comment</th>
+            <th>Date</th>
+            <th class="text-end pe-4">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if reviews|length == 0 %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">No student reviews found.</td>
+            </tr>
+          {% else %}
+            {% for r in reviews %}
+              <tr>
+                <td class="ps-4 fw-bold text-muted">#REV-{{ r.review_id }}</td>
+                <td>
+                  <strong class="d-block text-dark">{{ r.student_name }}</strong>
+                  <small class="text-muted">{{ r.student_email }}</small>
+                </td>
+                <td>
+                  <a href="{{ url_for('product_detail', pid=r.product_id) }}" class="fw-semibold text-decoration-none">
+                    {{ r.product_name }}
+                  </a>
+                </td>
+                <td class="text-center text-nowrap">
+                  <span class="text-warning">
+                    {% for _ in range(r.rating) %}<i class="fas fa-star"></i>{% endfor %}
+                    {% for _ in range(5 - r.rating) %}<i class="far fa-star"></i>{% endfor %}
+                  </span>
+                  <small class="text-muted d-block">({{ r.rating }}/5)</small>
+                </td>
+                <td class="small" style="max-width: 300px;">{{ r.comment or '-' }}</td>
+                <td class="small text-muted">{{ r.review_date[:16] }}</td>
+                <td class="text-end pe-4">
+                  <form action="{{ url_for('admin_delete_review', rid=r.review_id) }}" method="POST" class="d-inline"
+                        onsubmit="return confirm('Delete review #REV-{{ r.review_id }} permanently? The product and student account will not be deleted.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                      <i class="fas fa-trash-alt me-1"></i>Delete
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include '_pagination.html' %}
+{% endblock %}

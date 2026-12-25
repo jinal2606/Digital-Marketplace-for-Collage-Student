@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Seller Received Orders{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+      <li class="breadcrumb-item active">Received Orders</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);">
+        <i class="fas fa-store me-2" style="color: var(--cm-rose);"></i>Seller Received Orders
+      </h2>
+      <p class="text-muted small mb-0">Orders placed by fellow students for items you listed</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+      <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+    </a>
+  </div>
+
+  {% if seller_orders|length == 0 %}
+    <div class="card rounded-4 text-center p-5 bg-white">
+      <div class="mb-3 display-4" style="color: var(--cm-rose); opacity: 0.7;">
+        <i class="fas fa-inbox"></i>
+      </div>
+      <h4 class="fw-bold" style="color: var(--cm-navy);">No Sales Orders Yet</h4>
+      <p class="text-muted mb-4">When another student purchases one of your listed products, their order and meetup details will appear here.</p>
+      <a href="{{ url_for('add_product') }}" class="btn btn-primary rounded-pill px-4 fw-bold">List a Product</a>
+    </div>
+  {% else %}
+    <div class="d-flex flex-column gap-4">
+      {% for o in seller_orders %}
+        <div class="card rounded-4 overflow-hidden bg-white">
+          <div class="card-header bg-light p-3 px-4 d-flex flex-wrap justify-content-between align-items-center border-bottom">
+            <div>
+              <span class="fw-bold fs-5" style="color: var(--cm-navy);">#ORD-{{ o.order_id }}</span>
+              <span class="text-muted small ms-2"><i class="fas fa-calendar-alt me-1"></i>{{ o.order_date }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
+              <span class="badge {% if o.status == 'Cancelled' %}bg-danger{% elif o.status == 'Delivered' %}cm-badge-navy{% elif o.status == 'In Progress' %}cm-badge-rose{% else %}bg-success{% endif %} rounded-pill px-3 py-1">
+                {{ o.status }}
+              </span>
+              <span class="fw-bold" style="color: var(--cm-navy);">Your Items Total: ₹{{ "%.2f"|format(o.seller_total) }}</span>
+            </div>
+          </div>
+
+          <div class="card-body p-4">
+            <div class="row g-4">
+              <div class="col-md-5">
+                <div class="p-3 rounded-3 h-100 border" style="background: rgba(238,226,220,0.5);">
+                  <h6 class="fw-bold mb-2" style="color: var(--cm-navy);">
+                    <i class="fas fa-user-graduate me-2" style="color: var(--cm-rose);"></i>Buyer &amp; Handover Details
+                  </h6>
+                  <p class="mb-1 small"><strong>Name:</strong> {{ o.buyer_name }}</p>
+                  <p class="mb-1 small"><strong>Email:</strong> {{ o.buyer_email }}</p>
+                  <p class="mb-1 small"><strong>Phone:</strong> {{ o.buyer_phone or 'Not provided' }}</p>
+                  <p class="mb-1 small"><strong>Meetup Point:</strong> {{ o.meetup_point or 'Not specified' }}</p>
+                  <p class="mb-1 small"><strong>Delivery Note:</strong> {{ o.delivery_note or 'None' }}</p>
+                  <p class="mb-0 small">
+                    <strong>Payment:</strong> {{ o.payment_method or 'N/A' }}
+                    {% if o.payment_mode %}<span class="badge cm-badge-navy ms-1">{{ o.payment_mode }}</span>{% endif %}
+                  </p>
+                  <div class="mt-3">
+                    <a href="{{ url_for('messages', chat_with=o.buyer_id) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                      <i class="fas fa-comment-dots me-1"></i>Message Buyer
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-7 d-flex flex-column justify-content-between">
+                <div>
+                  <h6 class="fw-bold mb-2" style="color: var(--cm-navy);">
+                    <i class="fas fa-box me-2" style="color: var(--cm-rose);"></i>Your Sold Item(s) in This Order
+                  </h6>
+                  <div class="list-group list-group-flush border rounded-3 mb-3">
+                    {% for item in o['items'] %}
+                      <div class="list-group-item d-flex justify-content-between align-items-center py-2 bg-transparent">
+                        <div class="d-flex align-items-center">
+                          <img src="{{ url_for('static', filename='uploads/' + (item.image or 'default_product.png')) }}"
+                               alt="{{ item.product_name }}" class="rounded-2 me-2" style="width: 42px; height: 42px; object-fit: cover;">
+                          <div>
+                            <a href="{{ url_for('product_detail', pid=item.product_id) }}" class="fw-bold text-decoration-none small" style="color: var(--cm-navy);">
+                              {{ item.product_name }}
+                            </a>
+                            <small class="text-muted d-block">Qty: {{ item.quantity }} &bull; {{ item.condition }}</small>
+                          </div>
+                        </div>
+                        <span class="fw-bold small" style="color: var(--cm-rose);">₹{{ "%.2f"|format(item.price_at_purchase * item.quantity) }}</span>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                {% if o.status != 'Cancelled' %}
+                  <form action="{{ url_for('seller_update_order_status', order_id=o.order_id) }}" method="POST" class="d-flex align-items-center justify-content-end gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <label class="small fw-semibold text-muted mb-0">Update Status:</label>
+                    <select name="status" class="form-select form-select-sm rounded-pill w-auto">
+                      <option value="Confirmed" {% if o.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                      <option value="In Progress" {% if o.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                      <option value="Delivered" {% if o.status == 'Delivered' %}selected{% endif %}>Delivered</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">Save</button>
+                  </form>
+                {% else %}
+                  <div class="text-end small text-danger fw-semibold">
+                    <i class="fas fa-ban me-1"></i>This order was cancelled.
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

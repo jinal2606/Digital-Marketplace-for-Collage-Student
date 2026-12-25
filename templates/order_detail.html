@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% block title %}Order Receipt #{{ order.order_id }}{% endblock %}
+
+{% block content %}
+<style>
+  @media print {
+    @page {
+      size: A4;
+      margin: 14mm;
+    }
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-size: 12px !important;
+    }
+    .container {
+      max-width: 100% !important;
+      width: 100% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    .receipt-card {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 8px !important;
+      background: #ffffff !important;
+    }
+    .receipt-header {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border-bottom: 2px solid #123C69 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .receipt-header .text-white-50,
+    .receipt-header small {
+      color: #475569 !important;
+    }
+    .card-body {
+      padding: 16px !important;
+    }
+    a {
+      text-decoration: none !important;
+      color: #0f172a !important;
+    }
+  }
+</style>
+
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="d-print-none mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('orders') }}" class="text-decoration-none">Orders</a></li>
+      <li class="breadcrumb-item active">Order #{{ order.order_id }}</li>
+    </ol>
+  </nav>
+
+  <div class="card rounded-4 overflow-hidden bg-white mb-4 receipt-card">
+    <div class="card-header p-4 receipt-header cm-hero-banner">
+      <div class="d-flex flex-wrap justify-content-between align-items-center">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="fw-bold small text-uppercase tracking-wide">
+              <i class="fas fa-graduation-cap me-1" style="color: var(--cm-base);"></i>CollegeMarket Official Receipt
+            </span>
+            <span class="badge {% if order.status == 'Cancelled' %}bg-danger{% else %}{% endif %} px-3 py-1 rounded-pill fw-bold"
+                  {% if order.status != 'Cancelled' %}style="background: var(--cm-base); color: var(--cm-navy-deep);"{% endif %}>
+              Order {{ order.status }}
+            </span>
+          </div>
+          <h3 class="fw-bold mb-1">Receipt for Order #ORD-{{ order.order_id }}</h3>
+          <small style="color: rgba(238,226,220,0.85);"><i class="fas fa-calendar-alt me-1"></i>Date Placed: {{ order.order_date }}</small>
+        </div>
+        <div class="mt-3 mt-md-0 text-md-end">
+          <span class="fs-4 fw-bold">₹{{ "%.2f"|format(order.total_amount) }}</span>
+          <small class="d-block" style="color: rgba(238,226,220,0.85);">Status: {{ order.status }}</small>
+          <button type="button" onclick="window.print()" class="btn btn-light btn-sm rounded-pill px-3 mt-2 fw-semibold d-print-none shadow-sm" style="color: var(--cm-navy);">
+            <i class="fas fa-print me-1" style="color: var(--cm-rose);"></i>Print / Save PDF Receipt
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body p-4 p-md-5">
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 h-100 border" style="background: rgba(238,226,220,0.5);">
+            <h6 class="fw-bold mb-2" style="color: var(--cm-navy);"><i class="fas fa-user-graduate me-2" style="color: var(--cm-rose);"></i>Buyer &amp; Meetup Information</h6>
+            <p class="mb-1"><strong>Name:</strong> {{ order.buyer_name }}</p>
+            <p class="mb-1"><strong>Email:</strong> {{ order.buyer_email }}</p>
+            {% if order.buyer_phone %}
+              <p class="mb-1"><strong>Contact:</strong> {{ order.buyer_phone }}</p>
+            {% endif %}
+            <p class="mb-1"><strong>Campus Meetup Point:</strong> {{ order.meetup_point or 'Not specified' }}</p>
+            <p class="mb-0"><strong>Delivery Note:</strong> {{ order.delivery_note or 'None' }}</p>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 h-100 border" style="background: rgba(238,226,220,0.5);">
+            <h6 class="fw-bold mb-2" style="color: var(--cm-navy);"><i class="fas fa-credit-card text-success me-2"></i>Payment Details</h6>
+            {% if payment %}
+              <p class="mb-1"><strong>Payment ID:</strong> #PAY-{{ payment.payment_id }}</p>
+              {% if payment.transaction_id %}
+                <p class="mb-1"><strong>Transaction ID:</strong> <code style="color: var(--cm-rose);">{{ payment.transaction_id }}</code></p>
+              {% endif %}
+              <p class="mb-1"><strong>Method:</strong> {{ payment.payment_method }}</p>
+              <p class="mb-1"><strong>Mode:</strong> <span class="badge cm-badge-navy">{{ payment.payment_mode or 'Simulated Demo' }}</span></p>
+              <p class="mb-1"><strong>Status:</strong> <span class="badge {% if payment.status in ('Refunded', 'Cancelled', 'Failed') %}bg-secondary{% else %}bg-success{% endif %}">{{ payment.status }}</span></p>
+              <p class="mb-0"><strong>Timestamp:</strong> {{ payment.payment_date }}</p>
+            {% else %}
+              <p class="text-muted mb-0">No payment transaction logged.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <h5 class="fw-bold mb-3" style="color: var(--cm-navy);"><i class="fas fa-boxes me-2" style="color: var(--cm-rose);"></i>Purchased Items</h5>
+      <div class="table-responsive mb-4">
+        <table class="table align-middle border rounded-3 overflow-hidden">
+          <thead>
+            <tr>
+              <th scope="col" class="ps-3">Item Name</th>
+              <th scope="col">Category</th>
+              <th scope="col">Seller</th>
+              <th scope="col" class="text-center">Quantity</th>
+              <th scope="col" class="text-end">Price at Purchase</th>
+              <th scope="col" class="text-end pe-3">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td class="ps-3 py-3">
+                  <div class="d-flex align-items-center">
+                    <img src="{{ url_for('static', filename='uploads/' + (item.image or 'default_product.png')) }}"
+                         alt="{{ item.product_name }}" class="rounded-3 me-2" style="width: 48px; height: 48px; object-fit: cover;">
+                    <div>
+                      <a href="{{ url_for('product_detail', pid=item.product_id) }}" class="fw-bold text-decoration-none hover-primary" style="color: var(--cm-navy);">
+                        {{ item.product_name }}
+                      </a>
+                      <span class="badge cm-badge-navy d-block mt-1" style="width: fit-content;">{{ item.condition }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ item.category_name }}</td>
+                <td>{{ item.seller_name }}</td>
+                <td class="text-center fw-bold">{{ item.quantity }}</td>
+                <td class="text-end">₹{{ "%.2f"|format(item.price_at_purchase) }}</td>
+                <td class="text-end pe-3 fw-bold" style="color: var(--cm-navy);">₹{{ "%.2f"|format(item.price_at_purchase * item.quantity) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="table-light">
+            <tr>
+              <td colspan="5" class="text-end fw-bold">Total Paid:</td>
+              <td class="text-end pe-3 fw-bold fs-5" style="color: var(--cm-rose);">₹{{ "%.2f"|format(order.total_amount) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between gap-2 d-print-none">
+        <a href="{{ url_for('orders') }}" class="btn btn-outline-secondary rounded-pill px-4">
+          <i class="fas fa-arrow-left me-1"></i>Back to Orders
+        </a>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" onclick="window.print()" class="btn btn-outline-primary rounded-pill px-4">
+            <i class="fas fa-file-pdf me-1"></i>Print / Download Receipt
+          </button>
+          {% if order.buyer_id == session.user_id and order.status in ('Confirmed', 'In Progress') %}
+            <form action="{{ url_for('cancel_order', order_id=order.order_id) }}" method="POST" class="d-inline" onsubmit="return confirm('Cancel this order and restore item availability?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-outline-danger rounded-pill px-4">
+                <i class="fas fa-times-circle me-1"></i>Cancel Order
+              </button>
+            </form>
+          {% endif %}
+          <a href="{{ url_for('products') }}" class="btn btn-primary rounded-pill px-4">
+            <i class="fas fa-shopping-bag me-1"></i>Shop More
+          </a>
+        </div>
+      </div>
+      <div class="d-none d-print-block text-center text-muted small pt-3 mt-3 border-top">
+        Generated via CollegeMarket (Digital Marketplace for College Students) &bull; Campus Peer-to-Peer Order Receipt
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

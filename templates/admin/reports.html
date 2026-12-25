@@ -1,0 +1,126 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Reported Listings - Admin{% endblock %}
+
+{% block admin_content %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none">Admin</a></li>
+      <li class="breadcrumb-item active">Reported Listings</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);"><i class="fas fa-flag text-danger me-2"></i>Suspicious Product Reports</h2>
+      <p class="text-muted small mb-0">Review student-reported listings, record moderation notes, or remove violating products</p>
+    </div>
+  </div>
+
+  <!-- Search & Status Filter -->
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form action="{{ url_for('admin_reports') }}" method="GET" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="search" class="form-control form-control-sm rounded-pill px-3"
+               placeholder="Search product, reporter, seller, or reason..." value="{{ search }}">
+      </div>
+      <div class="col-md-4">
+        <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="">All Report Statuses</option>
+          {% for st in report_statuses %}
+            <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 flex-grow-1">
+          <i class="fas fa-search me-1"></i>Filter
+        </button>
+        {% if search or selected_status %}
+          <a href="{{ url_for('admin_reports') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Report</th>
+            <th>Product &amp; Seller</th>
+            <th>Reporter &amp; Reason</th>
+            <th>Moderation Update</th>
+            <th class="text-end pe-4">Listing Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if reports|length == 0 %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">No product reports match your criteria.</td>
+            </tr>
+          {% else %}
+            {% for rep in reports %}
+              <tr>
+                <td class="ps-4 py-3">
+                  <strong class="d-block text-dark">#REP-{{ rep.report_id }}</strong>
+                  <span class="badge {% if rep.status == 'Pending' %}bg-danger{% elif rep.status == 'Reviewed' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill mt-1">
+                    {{ rep.status }}
+                  </span>
+                  <small class="d-block text-muted mt-1">{{ rep.created_at[:16] }}</small>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center">
+                    <img src="{{ url_for('static', filename='uploads/' + (rep.product_image or 'default_product.png')) }}"
+                         alt="{{ rep.product_name }}" class="rounded-3 me-2 border" style="width: 46px; height: 46px; object-fit: cover;">
+                    <div>
+                      <a href="{{ url_for('product_detail', pid=rep.product_id) }}" class="fw-bold text-decoration-none d-block">
+                        {{ rep.product_name }}
+                      </a>
+                      <small class="text-muted">Seller: {{ rep.seller_name }} &bull; ₹{{ "%.2f"|format(rep.product_price) }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td class="small" style="max-width: 260px;">
+                  <div class="fw-bold text-danger">{{ rep.reason }}</div>
+                  <div class="text-dark mt-1">{{ rep.description or 'No additional details provided.' }}</div>
+                  <small class="text-muted d-block mt-1">By {{ rep.reporter_name }} ({{ rep.reporter_email }})</small>
+                </td>
+                <td style="min-width: 250px;">
+                  <form action="{{ url_for('admin_update_report', report_id=rep.report_id) }}" method="POST" class="d-flex flex-column gap-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <div class="input-group input-group-sm">
+                      <select name="status" class="form-select form-select-sm">
+                        {% for st in report_statuses %}
+                          <option value="{{ st }}" {% if rep.status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn btn-outline-primary btn-sm">Save</button>
+                    </div>
+                    <input type="text" name="admin_action" class="form-control form-control-sm"
+                           maxlength="500" placeholder="Admin action note..." value="{{ rep.admin_action or '' }}">
+                    {% if rep.reviewer_name %}
+                      <small class="text-muted">Last reviewed by {{ rep.reviewer_name }}</small>
+                    {% endif %}
+                  </form>
+                </td>
+                <td class="text-end pe-4">
+                  <form action="{{ url_for('admin_update_report', report_id=rep.report_id) }}" method="POST" class="d-inline"
+                        onsubmit="return confirm('Permanently delete the product &quot;{{ rep.product_name }}&quot;?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="remove_product" value="1">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                      <i class="fas fa-trash-alt me-1"></i>Remove Listing
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include '_pagination.html' %}
+{% endblock %}

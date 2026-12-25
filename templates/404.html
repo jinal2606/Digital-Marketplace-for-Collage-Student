@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Page Not Found (404){% endblock %}
+
+{% block content %}
+<div class="cm-auth-stage">
+  <div class="cm-card-wrap">
+    <div class="cm-auth-card text-center">
+      <div class="cm-cap-badge">
+        <span class="fw-bold fs-4">404</span>
+      </div>
+      <header class="cm-card-head">
+        <h2>Page Not Found</h2>
+        <p>The page or campus listing you are looking for could not be found or may have been moved.</p>
+      </header>
+      <div class="d-grid gap-2">
+        <a href="{{ url_for('index') }}" class="cm-btn-otp d-inline-flex align-items-center justify-content-center text-decoration-none">
+          <span><i class="fas fa-home me-2"></i>Go Home</span>
+        </a>
+        <a href="{{ url_for('products') }}" class="btn btn-outline-primary rounded-pill py-2 fw-semibold">
+          <i class="fas fa-shopping-bag me-2"></i>Browse Products
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

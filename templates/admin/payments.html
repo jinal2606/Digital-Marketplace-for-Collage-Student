@@ -1,0 +1,113 @@
+{% extends 'admin/admin_base.html' %}
+{% block title %}Payment Logs - Admin{% endblock %}
+
+{% block admin_content %}
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}" class="text-decoration-none">Admin</a></li>
+      <li class="breadcrumb-item active">Payment Logs</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);"><i class="fas fa-credit-card me-2" style="color: var(--cm-rose);"></i>Demo Payment Transaction Logs</h2>
+      <p class="text-muted small mb-0">Read-only audit log of all simulated payment attempts, including failed transactions</p>
+    </div>
+    <span class="badge cm-badge-navy rounded-pill px-3 py-2">
+      <i class="fas fa-shield-alt me-1"></i>Audit Mode (Read-Only)
+    </span>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+    <form action="{{ url_for('admin_payments') }}" method="GET" class="row g-2 align-items-center">
+      <div class="col-md-5">
+        <input type="text" name="search" class="form-control form-control-sm rounded-pill px-3"
+               placeholder="Search Transaction ID, Order ID, Buyer Name, or Email..." value="{{ search }}">
+      </div>
+      <div class="col-md-4">
+        <select name="status" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+          <option value="">All Payment Statuses</option>
+          <option value="Completed" {% if selected_status == 'Completed' %}selected{% endif %}>Completed</option>
+          <option value="Failed" {% if selected_status == 'Failed' %}selected{% endif %}>Failed</option>
+          <option value="Refunded" {% if selected_status == 'Refunded' %}selected{% endif %}>Refunded</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 flex-grow-1">
+          <i class="fas fa-search me-1"></i>Search
+        </button>
+        {% if search or selected_status %}
+          <a href="{{ url_for('admin_payments') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Transaction ID</th>
+            <th>Order</th>
+            <th>Student Buyer</th>
+            <th>Method &amp; Mode</th>
+            <th class="text-center">Amount</th>
+            <th class="text-center">Status</th>
+            <th class="text-end pe-4">Date &amp; Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if payments|length == 0 %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">No payment records match your criteria.</td>
+            </tr>
+          {% else %}
+            {% for p in payments %}
+              <tr>
+                <td class="ps-4 py-3 font-monospace small fw-bold text-primary">{{ p.transaction_id or ('#PAY-' ~ p.payment_id) }}</td>
+                <td>
+                  {% if p.order_id %}
+                    <a href="{{ url_for('order_detail', order_id=p.order_id) }}" class="fw-bold text-decoration-none">
+                      #ORD-{{ p.order_id }}
+                    </a>
+                    {% if p.order_status %}
+                      <small class="d-block text-muted">{{ p.order_status }}</small>
+                    {% endif %}
+                  {% else %}
+                    <span class="badge bg-light text-secondary border">No Order Created</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong class="d-block text-dark">{{ p.buyer_name }}</strong>
+                  <small class="text-muted">{{ p.buyer_email }}</small>
+                </td>
+                <td>
+                  <span class="fw-semibold text-dark d-block">{{ p.payment_method }}</span>
+                  <small class="text-muted">{{ p.payment_mode or 'Simulated Demo' }}</small>
+                </td>
+                <td class="text-center fw-bold">₹{{ "%.2f"|format(p.amount) }}</td>
+                <td class="text-center">
+                  {% if p.status == 'Completed' %}
+                    <span class="badge bg-success-subtle text-success border border-success rounded-pill px-3">Completed</span>
+                  {% elif p.status == 'Failed' %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger rounded-pill px-3">Failed</span>
+                  {% elif p.status == 'Refunded' %}
+                    <span class="badge bg-warning-subtle text-dark border border-warning rounded-pill px-3">Refunded</span>
+                  {% else %}
+                    <span class="badge bg-secondary rounded-pill px-3">{{ p.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-end pe-4 small text-muted">{{ p.payment_date }}</td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include '_pagination.html' %}
+{% endblock %}

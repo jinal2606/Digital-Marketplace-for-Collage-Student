@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Student &amp; Admin Login{% endblock %}
+
+{% block content %}
+<div class="cm-auth-stage">
+  <div class="cm-card-wrap">
+    <div class="cm-auth-card">
+
+      <div class="cm-cap-badge">
+        <i class="fas fa-graduation-cap"></i>
+      </div>
+
+      <header class="cm-card-head cm-anim cm-d1">
+        <h2>Welcome back</h2>
+        <p>Sign in to your CollegeMarket student account</p>
+      </header>
+
+      <form action="{{ url_for('login', next=request.args.get('next')) }}" method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="cm-field-group cm-anim cm-d2">
+          <label class="cm-field-label" for="email"><span>College Email or Mobile Number</span></label>
+          <div class="cm-field">
+            <i class="fas fa-user"></i>
+            <input type="text" id="email" name="email"
+                   placeholder="you@college.com or 9876543210"
+                   autocomplete="username" required autofocus>
+          </div>
+        </div>
+
+        <div class="cm-field-group cm-anim cm-d3">
+          <label class="cm-field-label" for="password">
+            <span>Password</span>
+            <a href="{{ url_for('forgot_password') }}" class="cm-hint">Forgot?</a>
+          </label>
+          <div class="cm-field">
+            <i class="fas fa-lock"></i>
+            <input type="password" id="password" name="password"
+                   placeholder="••••••••"
+                   autocomplete="current-password" required>
+            <button type="button" class="cm-pw-toggle" data-target="password"
+                    aria-label="Show password" aria-pressed="false">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="cm-btn-otp cm-anim cm-d4 mt-2">
+          <span><i class="fas fa-sign-in-alt me-2"></i>Sign In</span>
+        </button>
+
+        <div class="cm-form-footer cm-anim cm-d6">
+          New here? <a href="{{ url_for('register') }}" class="cm-link-accent">Create an account</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="cm-trust">
+    <i class="fas fa-shield-halved"></i>
+    <span>Encrypted &middot; Verified &middot; Student-only access</span>
+  </div>
+</div>
+{% endblock %}

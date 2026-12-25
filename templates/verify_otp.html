@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Verify Email OTP{% endblock %}
+
+{% block content %}
+<div class="cm-auth-stage">
+  <div class="cm-card-wrap">
+    <div class="cm-auth-card">
+
+      <div class="cm-cap-badge">
+        <i class="fas fa-shield-alt"></i>
+      </div>
+
+      <header class="cm-card-head cm-anim cm-d1">
+        <h2>Verify Your Email</h2>
+        <p>Digital Marketplace for College Students</p>
+      </header>
+
+      <div class="text-center mb-3 cm-anim cm-d2">
+        <p class="small text-muted mb-2">We sent a 6-digit verification code to:</p>
+        <span class="badge rounded-pill px-3 py-2 fw-bold text-truncate d-inline-block"
+              style="max-width: 100%; background: rgba(238,226,220,0.85); color: var(--cm-navy); border: 1px solid var(--cm-line);">
+          <i class="fas fa-envelope me-1" style="color: var(--cm-rose);"></i>{{ email }}
+        </span>
+      </div>
+
+      <form action="{{ url_for('verify_otp') }}" method="POST" id="verifyForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="cm-field-group text-center cm-anim cm-d2">
+          <label for="otp" class="cm-field-label justify-content-center mb-2">
+            <span>Enter 6-Digit Code</span>
+          </label>
+          <input type="text" id="otp" name="otp" class="cm-otp-input"
+                 maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code"
+                 required autofocus placeholder="••••••">
+          <div class="small text-muted mt-2">Check your inbox or spam folder for the email.</div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center py-2 px-3 rounded-3 mb-4 small cm-anim cm-d3"
+             style="background: rgba(238,226,220,0.65); border: 1px solid var(--cm-line);">
+          <div>
+            <i class="far fa-clock text-danger me-1"></i>
+            <span id="expiryTimer" class="fw-bold text-danger">Expires in 05:00</span>
+          </div>
+          <div>
+            <span class="badge {% if attempts_left <= 2 %}bg-danger{% else %}cm-badge-navy{% endif %} rounded-pill">
+              {{ attempts_left }} attempt{{ 's' if attempts_left != 1 else '' }} left
+            </span>
+          </div>
+        </div>
+
+        <button type="submit" id="verifyBtn" class="cm-btn-otp cm-anim cm-d4">
+          <span>
+            <span id="verifySpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
+            <span id="verifyText"><i class="fas fa-check-circle me-2"></i>Verify &amp; Create Account</span>
+          </span>
+        </button>
+      </form>
+
+      <div class="text-center pt-3 mt-4 border-top cm-anim cm-d5">
+        <p class="small text-muted mb-2">Didn't receive the email code?</p>
+        <form action="{{ url_for('resend_otp') }}" method="POST" id="resendForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="email" value="{{ email }}">
+          <button type="submit" id="resendBtn" class="btn btn-outline-primary btn-sm rounded-pill px-4 fw-semibold" {% if cooldown_sec > 0 %}disabled{% endif %}>
+            <span id="resendSpinner" class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true"></span>
+            <i id="resendIcon" class="fas fa-redo me-1"></i>
+            <span id="resendBtnText">
+              {% if cooldown_sec > 0 %}
+                Resend Code (wait {{ cooldown_sec }}s)
+              {% else %}
+                Resend OTP Code
+              {% endif %}
+            </span>
+          </button>
+        </form>
+      </div>
+
+      <div class="cm-form-footer cm-anim cm-d6">
+        <a href="{{ url_for('register') }}" class="cm-link-accent">
+          <i class="fas fa-arrow-left me-1"></i>Change Email or Re-register
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="cm-trust">
+    <i class="fas fa-lock"></i>
+    <span>Security Notice: Never share your OTP with anyone</span>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var expirySeconds = {{ expires_in_sec }};
+    var expiryEl = document.getElementById('expiryTimer');
+
+    function updateExpiry() {
+      if (expirySeconds <= 0) {
+        expiryEl.textContent = 'OTP Expired! Click Resend.';
+        expiryEl.className = 'fw-bold text-danger';
+        return;
+      }
+      var minutes = Math.floor(expirySeconds / 60);
+      var seconds = expirySeconds % 60;
+      expiryEl.textContent = 'Expires in ' + (minutes < 10 ? '0' : '') + minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
+      expirySeconds--;
+      setTimeout(updateExpiry, 1000);
+    }
+    updateExpiry();
+
+    var cooldownSeconds = {{ cooldown_sec }};
+    var resendBtn = document.getElementById('resendBtn');
+    var resendBtnText = document.getElementById('resendBtnText');
+
+    function updateCooldown() {
+      if (cooldownSeconds <= 0) {
+        resendBtn.disabled = false;
+        resendBtnText.textContent = 'Resend OTP Code';
+        return;
+      }
+      resendBtn.disabled = true;
+      resendBtnText.textContent = 'Resend Code (wait ' + cooldownSeconds + 's)';
+      cooldownSeconds--;
+      setTimeout(updateCooldown, 1000);
+    }
+    updateCooldown();
+
+    var verifyForm = document.getElementById('verifyForm');
+    var verifyBtn = document.getElementById('verifyBtn');
+    var verifySpinner = document.getElementById('verifySpinner');
+    var verifyText = document.getElementById('verifyText');
+
+    verifyForm.addEventListener('submit', function(e) {
+      if (!verifyForm.checkValidity()) {
+        return;
+      }
+      e.preventDefault();
+      verifyBtn.disabled = true;
+      verifySpinner.classList.remove('d-none');
+      verifyText.textContent = 'Verifying OTP...';
+      verifyForm.submit();
+    });
+
+    var resendForm = document.getElementById('resendForm');
+    var resendSpinner = document.getElementById('resendSpinner');
+    var resendIcon = document.getElementById('resendIcon');
+
+    resendForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      resendBtn.disabled = true;
+      resendIcon.classList.add('d-none');
+      resendSpinner.classList.remove('d-none');
+      resendBtnText.textContent = 'Sending new code...';
+      resendForm.submit();
+    });
+  });
+</script>
+{% endblock %}

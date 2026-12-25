@@ -1,0 +1,425 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- HERO SECTION WITH AURORA GLASS INTEGRATION -->
+<section class="py-5 position-relative">
+  <div class="container py-2">
+    <div class="card border-0 rounded-4 overflow-hidden cm-hero-banner p-4 p-md-5">
+      <div class="row align-items-center gy-4">
+        <div class="col-lg-7 text-center text-lg-start">
+          <span class="badge rounded-pill px-3 py-2 fw-bold mb-3 shadow-sm"
+                style="background: var(--cm-base); color: var(--cm-navy-deep);">
+            <i class="fas fa-university me-1"></i>Campus Verified Student Marketplace
+          </span>
+          <h1 class="display-5 fw-bold mb-3 text-white">Buy and Sell College Essentials Directly on Campus</h1>
+          <p class="lead mb-4" style="color: rgba(238, 226, 220, 0.9); font-size: 1.05rem;">
+            Save money on semester textbooks, scientific calculators, mini drafters, engineering tools, and gadgets. Buy directly from seniors or sell to juniors in minutes.
+          </p>
+
+          <!-- CHOOSE ACTIVITY BRANCH -->
+          <div class="p-3 rounded-4 mb-2"
+               style="background: rgba(255, 255, 255, 0.11); border: 1px solid rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px);">
+            <p class="fw-semibold mb-2 small text-uppercase" style="color: var(--cm-base); letter-spacing: 0.08em;">
+              <i class="fas fa-sitemap me-1"></i>What do you want to do today?
+            </p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
+              <a href="{{ url_for('products') }}" class="btn btn-cm-rose btn-lg px-4 fw-bold rounded-pill shadow-sm">
+                <i class="fas fa-shopping-bag me-2"></i>Buy Products
+              </a>
+              <a href="{{ url_for('add_product') }}" class="btn btn-outline-light btn-lg px-4 fw-bold rounded-pill">
+                <i class="fas fa-tags me-2"></i>Sell a Product
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <!-- Interactive Flow Card -->
+          <div class="card border-0 rounded-4 p-4 bg-white" style="color: var(--cm-ink);">
+            <h5 class="fw-bold mb-3" style="color: var(--cm-navy);">
+              <i class="fas fa-sync-alt me-2" style="color: var(--cm-rose);"></i>How It Works
+            </h5>
+            <div class="d-flex align-items-start mb-3 text-start">
+              <div class="badge rounded-circle p-2 me-3 fs-6" style="background: var(--cm-navy); color: #fff; min-width: 30px;">1</div>
+              <div>
+                <h6 class="fw-bold mb-1" style="color: var(--cm-navy);">Register / Login</h6>
+                <p class="small text-muted mb-0">Sign up with your college email. Students and Admins use single role-based auth.</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-start mb-3 text-start">
+              <div class="badge rounded-circle p-2 me-3 fs-6" style="background: var(--cm-rose); color: #fff; min-width: 30px;">2</div>
+              <div>
+                <h6 class="fw-bold mb-1" style="color: var(--cm-navy);">Buy Branch</h6>
+                <p class="small text-muted mb-0">Search &amp; filter items, inspect verified seller info, add to cart &amp; checkout with demo payments.</p>
+              </div>
+            </div>
+            <div class="d-flex align-items-start text-start">
+              <div class="badge rounded-circle p-2 me-3 fs-6" style="background: var(--cm-base); color: var(--cm-navy-deep); min-width: 30px;">3</div>
+              <div>
+                <h6 class="fw-bold mb-1" style="color: var(--cm-navy);">Sell Branch</h6>
+                <p class="small text-muted mb-0">Enter details, system validates price and category, and immediately lists item live.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK STATS BAR -->
+    <div class="card border-0 rounded-4 p-3 mt-4 bg-white">
+      <div class="row text-center gy-2">
+        <div class="col-md-4">
+          <h4 class="fw-bold mb-0" style="color: var(--cm-navy);">{{ stats.total_products }}+</h4>
+          <small class="text-muted text-uppercase fw-semibold">Available Listings</small>
+        </div>
+        <div class="col-md-4 border-md-start border-md-end">
+          <h4 class="fw-bold mb-0" style="color: var(--cm-rose);">{{ stats.total_students }}+</h4>
+          <small class="text-muted text-uppercase fw-semibold">Registered Students</small>
+        </div>
+        <div class="col-md-4">
+          <h4 class="fw-bold mb-0" style="color: var(--cm-navy);">{{ stats.total_orders }}+</h4>
+          <small class="text-muted text-uppercase fw-semibold">Orders Completed</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN-MANAGED HOMEPAGE BANNERS -->
+{% if banners and banners|length > 0 %}
+<section class="py-3">
+  <div class="container">
+    <div id="homepageBannerCarousel" class="carousel slide rounded-4 overflow-hidden shadow" data-bs-ride="carousel">
+      <div class="carousel-inner">
+        {% for b in banners %}
+          <div class="carousel-item {% if loop.first %}active{% endif %}">
+            <div class="position-relative text-white p-4 p-md-5 d-flex align-items-center cm-hero-banner-rose"
+                 style="min-height: 240px;">
+              {% if b.image %}
+                <img src="{{ url_for('static', filename='uploads/' + b.image) }}" alt="{{ b.title }}"
+                     class="position-absolute top-0 start-0 w-100 h-100" style="object-fit: cover; opacity: 0.25;">
+              {% endif %}
+              <div class="position-relative" style="z-index: 2; max-width: 680px;">
+                <span class="badge rounded-pill px-3 py-1 mb-2 fw-bold"
+                      style="background: var(--cm-base); color: var(--cm-navy-deep);">
+                  <i class="fas fa-star me-1"></i>Campus Highlight
+                </span>
+                <h2 class="fw-bold mb-2 text-white">{{ b.title }}</h2>
+                {% if b.subtitle %}
+                  <p class="mb-3" style="color: rgba(238,226,220,0.9);">{{ b.subtitle }}</p>
+                {% endif %}
+                {% if b.button_text and b.button_link %}
+                  <a href="{{ b.button_link }}" class="btn btn-light rounded-pill px-4 fw-bold shadow-sm" style="color: var(--cm-navy);">
+                    {{ b.button_text }} <i class="fas fa-arrow-right ms-1"></i>
+                  </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      {% if banners|length > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#homepageBannerCarousel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#homepageBannerCarousel" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Next</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- PUBLISHED ANNOUNCEMENTS & ACTIVE OFFERS -->
+{% if (announcements and announcements|length > 0) or (offers and offers|length > 0) %}
+<section class="py-4">
+  <div class="container">
+    <div class="row g-4">
+      {% if announcements and announcements|length > 0 %}
+        <div class="{% if offers and offers|length > 0 %}col-lg-6{% else %}col-12{% endif %}">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--cm-navy);">
+              <i class="fas fa-bullhorn me-2" style="color: var(--cm-rose);"></i>Campus Announcements
+            </h4>
+          </div>
+          <div class="d-flex flex-column gap-3">
+            {% for ann in announcements %}
+              <div class="card border-0 rounded-4 p-3 bg-white hover-lift">
+                <div class="d-flex gap-3 align-items-start">
+                  {% if ann.image %}
+                    <img src="{{ url_for('static', filename='uploads/' + ann.image) }}" alt="{{ ann.title }}"
+                         class="rounded-3 border flex-shrink-0" style="width: 64px; height: 64px; object-fit: cover;">
+                  {% else %}
+                    <span class="cat-icon flex-shrink-0">
+                      <i class="fas fa-newspaper fs-5"></i>
+                    </span>
+                  {% endif %}
+                  <div class="min-w-0 flex-grow-1">
+                    <h6 class="fw-bold mb-1" style="color: var(--cm-navy);">{{ ann.title }}</h6>
+                    {% if ann.description %}
+                      <p class="small text-secondary mb-1">{{ ann.description }}</p>
+                    {% endif %}
+                    {% if ann.start_date or ann.end_date %}
+                      <small class="text-muted">
+                        <i class="far fa-calendar-alt me-1" style="color: var(--cm-rose);"></i>
+                        {% if ann.start_date %}From {{ ann.start_date }}{% endif %}
+                        {% if ann.end_date %} until {{ ann.end_date }}{% endif %}
+                      </small>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if offers and offers|length > 0 %}
+        <div class="{% if announcements and announcements|length > 0 %}col-lg-6{% else %}col-12{% endif %}">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--cm-navy);">
+              <i class="fas fa-tags me-2" style="color: var(--cm-rose);"></i>Special Student Offers
+            </h4>
+            <span class="badge cm-badge-rose rounded-pill px-3 py-1 fw-bold">Campus Deals</span>
+          </div>
+          <div class="row g-3">
+            {% for off in offers %}
+              <div class="col-md-6 {% if not (announcements and announcements|length > 0) %}col-lg-4{% endif %}">
+                <div class="card h-100 border-0 rounded-4 p-3 bg-white hover-lift"
+                     style="border-left: 4px solid var(--cm-rose) !important;">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h6 class="fw-bold mb-0" style="color: var(--cm-navy);">{{ off.title }}</h6>
+                    <span class="badge rounded-pill flex-shrink-0" style="background: var(--cm-rose); color: #fff;">
+                      {% if off.discount_type == 'percentage' %}
+                        {{ "%.0f"|format(off.discount_value) }}% OFF
+                      {% else %}
+                        ₹{{ "%.0f"|format(off.discount_value) }} OFF
+                      {% endif %}
+                    </span>
+                  </div>
+                  {% if off.description %}
+                    <p class="small text-muted mb-2 flex-grow-1">{{ off.description }}</p>
+                  {% endif %}
+                  {% if off.expiry_date %}
+                    <small class="text-secondary"><i class="far fa-clock me-1" style="color: var(--cm-rose);"></i>Valid till {{ off.expiry_date }}</small>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- CATEGORIES -->
+<section class="py-4">
+  <div class="container">
+    <div class="cm-page-header d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" style="color: var(--cm-navy);">Browse by Category</h2>
+        <p class="text-muted small mb-0">Find the specific study tools you need for this semester</p>
+      </div>
+      <a href="{{ url_for('products') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+        View All <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-3">
+      {% for cat in categories %}
+        <div class="col-6 col-md-4 col-lg-2">
+          <a href="{{ url_for('products', category=cat.category_id) }}" class="text-decoration-none">
+            <div class="card h-100 text-center p-3 cat-card rounded-4">
+              <div class="mb-2 mx-auto cat-icon fs-4">
+                {% if cat.image %}
+                  <img src="{{ url_for('static', filename='uploads/' + cat.image) }}" alt="{{ cat.category_name }}"
+                       class="rounded-3 mx-auto d-block" style="width: 44px; height: 44px; object-fit: cover;">
+                {% elif cat.icon %}
+                  <i class="{{ cat.icon }}"></i>
+                {% elif 'Book' in cat.category_name %}
+                  <i class="fas fa-book-open"></i>
+                {% elif 'Electronics' in cat.category_name %}
+                  <i class="fas fa-laptop-code"></i>
+                {% elif 'Stationery' in cat.category_name %}
+                  <i class="fas fa-pencil-ruler"></i>
+                {% elif 'Wear' in cat.category_name %}
+                  <i class="fas fa-tshirt"></i>
+                {% elif 'Sports' in cat.category_name %}
+                  <i class="fas fa-running"></i>
+                {% else %}
+                  <i class="fas fa-flask"></i>
+                {% endif %}
+              </div>
+              <h6 class="fw-bold mb-1 small" style="color: var(--cm-navy);">{{ cat.category_name }}</h6>
+              <span class="badge cm-badge-navy rounded-pill">{{ cat.product_count }} items</span>
+            </div>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED & OFFICIAL COLLEGEMARKET PRODUCTS -->
+{% if official_featured_products and official_featured_products|length > 0 %}
+<section class="py-4">
+  <div class="container">
+    <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <span class="badge cm-badge-rose rounded-pill px-3 py-1 mb-1 fw-bold">
+          <i class="fas fa-certificate me-1"></i>CollegeMarket Curated
+        </span>
+        <h2 class="fw-bold mb-0" style="color: var(--cm-navy);">Featured &amp; Official Products</h2>
+        <p class="text-muted small mb-0">Official CollegeMarket essentials and featured campus picks</p>
+      </div>
+      <a href="{{ url_for('products', seller_type='official') }}" class="btn btn-outline-primary rounded-pill px-4">
+        View Official Store <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-4">
+      {% for p in official_featured_products %}
+        <div class="col-sm-6 col-md-4 col-lg-4">
+          <div class="card h-100 product-card position-relative rounded-4 overflow-hidden">
+            <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1" style="z-index: 2;">
+              {% if p.is_official or p.seller_role == 'Admin' %}
+                <span class="badge cm-badge-official rounded-pill px-2"><i class="fas fa-certificate me-1"></i>Official CollegeMarket</span>
+              {% endif %}
+              {% if p.is_featured %}
+                <span class="badge rounded-pill px-2" style="background: var(--cm-base); color: var(--cm-navy-deep);"><i class="fas fa-star me-1"></i>Featured</span>
+              {% endif %}
+              <span class="badge bg-dark bg-opacity-75 rounded-pill px-2">{{ p.category_name }}</span>
+            </div>
+            <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="text-decoration-none product-img-wrap d-block">
+              <img src="{{ url_for('static', filename='uploads/' + (p.image or 'default_product.png')) }}"
+                   alt="{{ p.product_name }}">
+            </a>
+            <div class="card-body d-flex flex-column p-4">
+              <h5 class="card-title fw-bold mb-2">
+                <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="text-decoration-none hover-primary" style="color: var(--cm-navy);">
+                  {{ p.product_name }}
+                </a>
+              </h5>
+              <p class="text-muted small flex-grow-1 mb-3">
+                {{ p.description[:90] }}{% if p.description|length > 90 %}...{% endif %}
+              </p>
+              <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                <div class="min-w-0">
+                  <small class="text-muted d-block text-truncate">
+                    {% if p.is_official or p.seller_role == 'Admin' %}
+                      <i class="fas fa-shield-alt me-1" style="color: var(--cm-rose);"></i>CollegeMarket Official
+                    {% else %}
+                      Listed by {{ p.seller_name }}
+                    {% endif %}
+                  </small>
+                  <span class="fs-4 fw-bold" style="color: var(--cm-navy);">₹{{ "%.2f"|format(p.price) }}</span>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 text-nowrap">Details</a>
+                  <form action="{{ url_for('add_to_cart', pid=p.product_id) }}" method="POST" class="d-inline flex-shrink-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 text-nowrap">
+                      <i class="fas fa-cart-plus me-1"></i>Cart
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- FRESH CAMPUS LISTINGS -->
+<section class="py-4 pb-5">
+  <div class="container">
+    <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="fw-bold mb-1" style="color: var(--cm-navy);">Fresh Campus Listings</h2>
+        <p class="text-muted small mb-0">Hand-picked items posted recently by college students</p>
+      </div>
+      <a href="{{ url_for('products') }}" class="btn btn-primary rounded-pill px-4">
+        Browse All Products <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    <div class="row g-4">
+      {% for p in featured_products %}
+        <div class="col-sm-6 col-md-4 col-lg-4">
+          <div class="card h-100 product-card position-relative rounded-4 overflow-hidden">
+            <div class="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1" style="z-index: 2;">
+              <span class="badge rounded-pill px-2" style="background: rgba(255,255,255,0.92); color: var(--cm-navy);">{{ p.condition }}</span>
+              <span class="badge bg-dark bg-opacity-75 rounded-pill px-2">{{ p.category_name }}</span>
+            </div>
+
+            <div class="position-absolute top-0 end-0 m-3" style="z-index: 2;">
+              <form action="{{ url_for('add_to_wishlist', pid=p.product_id) }}" method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Add to Wishlist">
+                  <i class="far fa-heart text-danger"></i>
+                </button>
+              </form>
+            </div>
+
+            <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="text-decoration-none product-img-wrap d-block">
+              <img src="{{ url_for('static', filename='uploads/' + (p.image or 'default_product.png')) }}"
+                   alt="{{ p.product_name }}">
+            </a>
+
+            <div class="card-body d-flex flex-column p-4">
+              <h5 class="card-title fw-bold mb-2">
+                <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="text-decoration-none hover-primary" style="color: var(--cm-navy);">
+                  {{ p.product_name }}
+                </a>
+              </h5>
+              <p class="text-muted small flex-grow-1 mb-3">
+                {{ p.description[:90] }}{% if p.description|length > 90 %}...{% endif %}
+              </p>
+
+              <div class="d-flex align-items-center mb-2">
+                {% if p.review_count and p.review_count > 0 %}
+                  {% set r = (p.avg_rating or 0)|round|int %}
+                  <div class="text-warning small me-2">
+                    {% for _ in range(r) %}<i class="fas fa-star"></i>{% endfor %}
+                    {% for _ in range(5 - r) %}<i class="far fa-star"></i>{% endfor %}
+                  </div>
+                  <small class="text-muted fw-semibold">{{ "%.1f"|format(p.avg_rating) }} ({{ p.review_count }} review{{ 's' if p.review_count != 1 else '' }})</small>
+                {% else %}
+                  <small class="text-muted"><i class="far fa-star me-1"></i>No Reviews Yet</small>
+                {% endif %}
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+                <div class="min-w-0">
+                  <small class="text-muted d-block text-truncate">Listed by {{ p.seller_name }}</small>
+                  <span class="fs-4 fw-bold" style="color: var(--cm-navy);">₹{{ "%.2f"|format(p.price) }}</span>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  <a href="{{ url_for('product_detail', pid=p.product_id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 text-nowrap">
+                    Details
+                  </a>
+                  <form action="{{ url_for('add_to_cart', pid=p.product_id) }}" method="POST" class="d-inline flex-shrink-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 text-nowrap">
+                      <i class="fas fa-cart-plus me-1"></i>Cart
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

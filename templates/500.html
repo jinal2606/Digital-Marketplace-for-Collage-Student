@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Server Error (500){% endblock %}
+
+{% block content %}
+<div class="cm-auth-stage">
+  <div class="cm-card-wrap">
+    <div class="cm-auth-card text-center">
+      <div class="cm-cap-badge" style="background: linear-gradient(150deg, var(--cm-rose), #991b1b);">
+        <span class="fw-bold fs-4">500</span>
+      </div>
+      <header class="cm-card-head">
+        <h2>Something Went Wrong</h2>
+        <p>We ran into an unexpected error while processing your request. Please try again in a moment.</p>
+      </header>
+      <a href="{{ url_for('index') }}" class="cm-btn-otp d-inline-flex align-items-center justify-content-center text-decoration-none">
+        <span><i class="fas fa-home me-2"></i>Return Home</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% block title %}Shopping Cart{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('products') }}" class="text-decoration-none">Products</a></li>
+      <li class="breadcrumb-item active">Cart</li>
+    </ol>
+  </nav>
+
+  <div class="cm-page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h2 class="fw-bold mb-0" style="color: var(--cm-navy);">
+        <i class="fas fa-shopping-cart me-2" style="color: var(--cm-rose);"></i>My Shopping Cart
+      </h2>
+      <p class="text-muted small mb-0">Review your selected campus items before secure checkout</p>
+    </div>
+    {% if items|length > 0 %}
+      <form action="{{ url_for('clear_cart') }}" method="POST" class="d-inline" onsubmit="return confirm('Clear all items from your cart?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+          <i class="fas fa-trash-alt me-1"></i>Clear Cart
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if items|length == 0 %}
+    <div class="card rounded-4 text-center p-5 bg-white">
+      <div class="mb-3 display-4" style="color: var(--cm-rose);">
+        <i class="fas fa-cart-arrow-down"></i>
+      </div>
+      <h4 class="fw-bold" style="color: var(--cm-navy);">Your Cart is Currently Empty</h4>
+      <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
+        Looks like you haven't added any college items to your cart yet. Explore available textbooks, calculators, and gadgets from fellow students!
+      </p>
+      <a href="{{ url_for('products') }}" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+        <i class="fas fa-shopping-bag me-2"></i>Explore Campus Listings
+      </a>
+    </div>
+  {% else %}
+    <div class="row g-4">
+      <!-- CART ITEMS LIST -->
+      <div class="col-lg-8">
+        <div class="card rounded-4 overflow-hidden bg-white">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col" class="ps-4">Product Details</th>
+                  <th scope="col" class="text-center">Price</th>
+                  <th scope="col" class="text-center">Quantity</th>
+                  <th scope="col" class="text-center">Subtotal</th>
+                  <th scope="col" class="text-end pe-4">Remove</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in items %}
+                  <tr>
+                    <td class="ps-4 py-3">
+                      <div class="d-flex align-items-center">
+                        <img src="{{ url_for('static', filename='uploads/' + (item.image or 'default_product.png')) }}"
+                             alt="{{ item.product_name }}" class="rounded-3 me-3" style="width: 60px; height: 60px; object-fit: cover;">
+                        <div>
+                          <h6 class="fw-bold mb-0">
+                            <a href="{{ url_for('product_detail', pid=item.product_id) }}" class="text-decoration-none hover-primary" style="color: var(--cm-navy);">
+                              {{ item.product_name }}
+                            </a>
+                          </h6>
+                          <small class="text-muted d-block">Seller: {{ item.seller_name }}</small>
+                          <span class="badge cm-badge-navy small">{{ item.condition }}</span>
+                          {% if item.status != 'available' %}
+                            <span class="badge bg-danger ms-1 small">Sold Out - Remove to Checkout</span>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </td>
+
+                    <td class="text-center fw-semibold text-secondary">
+                      ₹{{ "%.2f"|format(item.price) }}
+                    </td>
+
+                    <td class="text-center">
+                      <div class="d-inline-flex align-items-center border rounded-pill px-2 py-1" style="background: rgba(238,226,220,0.6);">
+                        <form action="{{ url_for('update_cart_item', item_id=item.cart_item_id) }}" method="POST" class="d-inline">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                          <input type="hidden" name="action" value="decrease">
+                          <button type="submit" class="btn btn-link btn-sm p-0 me-2" style="color: var(--cm-navy); text-decoration: none;">
+                            <i class="fas fa-minus small"></i>
+                          </button>
+                        </form>
+                        <span class="fw-bold px-2">{{ item.quantity }}</span>
+                        <form action="{{ url_for('update_cart_item', item_id=item.cart_item_id) }}" method="POST" class="d-inline">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                          <input type="hidden" name="action" value="increase">
+                          <button type="submit" class="btn btn-link btn-sm p-0 ms-2" style="color: var(--cm-navy); text-decoration: none;">
+                            <i class="fas fa-plus small"></i>
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+
+                    <td class="text-center fw-bold" style="color: var(--cm-navy);">
+                      ₹{{ "%.2f"|format(item.price * item.quantity) }}
+                    </td>
+
+                    <td class="text-end pe-4">
+                      <form action="{{ url_for('remove_from_cart', item_id=item.cart_item_id) }}" method="POST" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" title="Remove item">
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <a href="{{ url_for('products') }}" class="btn btn-outline-primary rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i>Continue Shopping
+          </a>
+        </div>
+      </div>
+
+      <!-- ORDER SUMMARY -->
+      <div class="col-lg-4">
+        <div class="card rounded-4 p-4 bg-white sticky-top" style="top: 85px;">
+          <h5 class="fw-bold mb-3" style="color: var(--cm-navy);">
+            <i class="fas fa-file-invoice me-2" style="color: var(--cm-rose);"></i>Order Summary
+          </h5>
+
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Total Items:</span>
+            <span class="fw-semibold">{{ items|sum(attribute='quantity') }}</span>
+          </div>
+
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Cart Subtotal:</span>
+            <span class="fw-semibold">₹{{ "%.2f"|format(subtotal) }}</span>
+          </div>
+
+          <div class="d-flex justify-content-between mb-3">
+            <span class="text-muted">Campus Delivery / Handover:</span>
+            <span class="text-success fw-bold">FREE</span>
+          </div>
+
+          <hr>
+
+          <div class="d-flex justify-content-between mb-4">
+            <span class="fs-5 fw-bold" style="color: var(--cm-navy);">Estimated Total:</span>
+            <span class="fs-4 fw-bold" style="color: var(--cm-rose);">₹{{ "%.2f"|format(total) }}</span>
+          </div>
+
+          <a href="{{ url_for('checkout') }}" class="btn btn-cm-rose w-100 py-3 rounded-pill fw-bold fs-6 shadow-sm">
+            <i class="fas fa-lock me-2"></i>Proceed to Checkout
+          </a>
+
+          <div class="text-center mt-3">
+            <small class="text-muted"><i class="fas fa-shield-alt text-success me-1"></i>Safe peer-to-peer campus verification</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,458 @@
+{% extends 'base.html' %}
+{% block title %}Checkout &amp; Demo Payment{% endblock %}
+
+{% block content %}
+<style>
+  .cm-pay-card {
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    border-radius: 1.5rem;
+    box-shadow: 0 22px 50px -24px rgba(18, 60, 105, 0.36);
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+  }
+  .cm-pay-header {
+    background: linear-gradient(135deg, var(--cm-navy) 0%, var(--cm-navy-deep) 62%, var(--cm-rose) 100%);
+    color: #ffffff;
+  }
+  .cm-method-tab {
+    border: 1.5px solid var(--cm-line);
+    border-radius: 0.95rem;
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #ffffff;
+  }
+  .cm-method-tab:hover {
+    border-color: var(--cm-rose-light);
+    background: rgba(238, 226, 220, 0.45);
+    transform: translateY(-1px);
+  }
+  .cm-method-tab.active {
+    border-color: var(--cm-rose);
+    background: rgba(237, 199, 183, 0.38);
+    box-shadow: 0 8px 20px -10px rgba(172, 59, 97, 0.45);
+  }
+  .cm-sub-option {
+    border: 1.5px solid var(--cm-line);
+    border-radius: 0.8rem;
+    padding: 0.7rem 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #ffffff;
+  }
+  .cm-sub-option:hover {
+    border-color: var(--cm-rose-light);
+    background: rgba(238, 226, 220, 0.45);
+  }
+  .cm-sub-option.selected {
+    border-color: var(--cm-rose);
+    background: rgba(237, 199, 183, 0.35);
+  }
+  .cm-pay-btn {
+    background: linear-gradient(135deg, var(--cm-navy) 0%, var(--cm-navy-deep) 100%);
+    border: none;
+    color: #ffffff;
+    transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.3s ease;
+  }
+  .cm-pay-btn:hover, .cm-pay-btn:focus {
+    background: linear-gradient(135deg, var(--cm-rose) 0%, var(--cm-rose-light) 100%);
+    color: #ffffff;
+    box-shadow: 0 16px 34px -14px rgba(172, 59, 97, 0.72);
+    transform: translateY(-1px);
+  }
+  .cm-processing-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 41, 71, 0.65);
+    backdrop-filter: blur(6px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .cm-processing-overlay.show {
+    display: flex;
+  }
+</style>
+
+<div class="py-4 py-md-5">
+  <div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb mb-0 small">
+        <li class="breadcrumb-item"><a href="{{ url_for('index') }}" class="text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('cart') }}" class="text-decoration-none">Cart</a></li>
+        <li class="breadcrumb-item active">Checkout &amp; Payment</li>
+      </ol>
+    </nav>
+
+    <form action="{{ url_for('checkout') }}" method="POST" id="checkoutForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <input type="hidden" name="checkout_nonce" value="{{ checkout_nonce }}"/>
+      <input type="hidden" name="payment_category" id="paymentCategoryInput" value="upi"/>
+
+      <div class="row g-4 align-items-start">
+        <!-- LEFT SECTION -->
+        <div class="col-lg-5">
+          <div class="cm-pay-card overflow-hidden mb-4">
+            <div class="cm-pay-header p-4">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center">
+                  <div class="rounded-3 p-2 me-2 shadow-sm d-inline-flex align-items-center justify-content-center"
+                       style="width: 42px; height: 42px; background: var(--cm-base); color: var(--cm-navy-deep);">
+                    <i class="fas fa-graduation-cap fs-5"></i>
+                  </div>
+                  <div>
+                    <h5 class="fw-bold mb-0 text-white">College<span style="color: var(--cm-base);">Market</span></h5>
+                    <small style="color: rgba(238,226,220,0.85);">Campus Trusted Checkout</small>
+                  </div>
+                </div>
+                <span class="badge bg-white rounded-pill px-3 py-1 fw-bold" style="color: var(--cm-navy);">
+                  <i class="fas fa-shield-alt me-1" style="color: var(--cm-rose);"></i>Demo Pay
+                </span>
+              </div>
+
+              <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22);">
+                <small class="text-uppercase fw-semibold d-block" style="color: var(--cm-base);">Total Payable Amount</small>
+                <div class="display-6 fw-bold mb-0 text-white">₹{{ "%.2f"|format(total_amount) }}</div>
+              </div>
+            </div>
+
+            <div class="p-4">
+              <h6 class="fw-bold mb-3 d-flex justify-content-between align-items-center" style="color: var(--cm-navy);">
+                <span><i class="fas fa-shopping-bag me-2" style="color: var(--cm-rose);"></i>Order Summary</span>
+                <span class="badge cm-badge-navy rounded-pill">{{ items|length }} item(s)</span>
+              </h6>
+
+              <div class="list-group list-group-flush mb-3">
+                {% for i in items %}
+                  <div class="list-group-item px-0 py-2 d-flex align-items-center justify-content-between gap-2 bg-transparent">
+                    <div class="d-flex align-items-center min-w-0">
+                      <img src="{{ url_for('static', filename='uploads/' + (i.image or 'default_product.png')) }}"
+                           alt="{{ i.product_name }}" class="rounded-3 border me-2 flex-shrink-0"
+                           style="width: 46px; height: 46px; object-fit: cover;">
+                      <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate" style="max-width: 195px; color: var(--cm-navy);">{{ i.product_name }}</div>
+                        <small class="text-muted">Qty: {{ i.quantity }} &times; ₹{{ "%.2f"|format(i.price) }}</small>
+                      </div>
+                    </div>
+                    <span class="fw-bold small flex-shrink-0" style="color: var(--cm-rose);">₹{{ "%.2f"|format(i.price * i.quantity) }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+
+              <div class="border-top pt-3 small">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Items Subtotal</span>
+                  <span class="fw-semibold">₹{{ "%.2f"|format(total_amount) }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                  <span class="text-muted">Campus Platform Fee</span>
+                  <span class="text-success fw-bold">FREE</span>
+                </div>
+                <div class="d-flex justify-content-between pt-2 border-top fs-6 fw-bold" style="color: var(--cm-navy);">
+                  <span>Final Payable</span>
+                  <span style="color: var(--cm-rose);">₹{{ "%.2f"|format(total_amount) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campus Handover Details -->
+          <div class="cm-pay-card p-4">
+            <h6 class="fw-bold mb-3" style="color: var(--cm-navy);">
+              <i class="fas fa-map-marker-alt me-2" style="color: var(--cm-rose);"></i>Campus Delivery / Handover Details
+            </h6>
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold">Student Name</label>
+                <input type="text" class="form-control form-control-sm" value="{{ session.name }}" readonly>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label small fw-semibold">Student Email</label>
+                <input type="email" class="form-control form-control-sm" value="{{ session.email }}" readonly>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Preferred Campus Meetup Point <span class="text-danger">*</span></label>
+                <select name="meetup_point" class="form-select" required>
+                  {% for loc in meetup_locations %}
+                    <option value="{{ loc.location_name }}">
+                      {{ loc.location_name }}{% if loc.campus_building %} ({{ loc.campus_building }}){% endif %}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Delivery Instructions / Contact Note</label>
+                <textarea name="delivery_note" class="form-control" rows="2" maxlength="500"
+                          placeholder="e.g. Available between 1 PM and 2 PM near the library gate."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT SECTION -->
+        <div class="col-lg-7">
+          <div class="cm-pay-card p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom">
+              <div>
+                <h4 class="fw-bold mb-1" style="color: var(--cm-navy);">Choose Payment Method</h4>
+                <p class="text-muted small mb-0">Simulated Demo Checkout &bull; No real money is charged</p>
+              </div>
+              <span class="badge cm-badge-rose px-3 py-2 rounded-pill fw-semibold">
+                <i class="fas fa-lock me-1"></i>Demo Environment
+              </span>
+            </div>
+
+            <!-- Method Selector Grid -->
+            <div class="row g-2 mb-4" role="tablist">
+              <div class="col-6 col-sm-3">
+                <button type="button" class="cm-method-tab w-100 text-start active" data-category="upi">
+                  <i class="fas fa-qrcode fs-5 d-block mb-1" style="color: var(--cm-rose);"></i>
+                  <span class="fw-bold small d-block" style="color: var(--cm-navy);">UPI</span>
+                  <small class="text-muted" style="font-size: 0.72rem;">GPay, PhonePe</small>
+                </button>
+              </div>
+              <div class="col-6 col-sm-3">
+                <button type="button" class="cm-method-tab w-100 text-start" data-category="card">
+                  <i class="far fa-credit-card fs-5 d-block mb-1" style="color: var(--cm-navy);"></i>
+                  <span class="fw-bold small d-block" style="color: var(--cm-navy);">Card</span>
+                  <small class="text-muted" style="font-size: 0.72rem;">Credit / Debit</small>
+                </button>
+              </div>
+              <div class="col-6 col-sm-3">
+                <button type="button" class="cm-method-tab w-100 text-start" data-category="netbanking">
+                  <i class="fas fa-university fs-5 d-block mb-1" style="color: var(--cm-navy);"></i>
+                  <span class="fw-bold small d-block" style="color: var(--cm-navy);">Net Banking</span>
+                  <small class="text-muted" style="font-size: 0.72rem;">Demo Banks</small>
+                </button>
+              </div>
+              <div class="col-6 col-sm-3">
+                <button type="button" class="cm-method-tab w-100 text-start" data-category="wallet">
+                  <i class="fas fa-wallet fs-5 d-block mb-1" style="color: var(--cm-rose);"></i>
+                  <span class="fw-bold small d-block" style="color: var(--cm-navy);">Wallet</span>
+                  <small class="text-muted" style="font-size: 0.72rem;">Demo Wallets</small>
+                </button>
+              </div>
+            </div>
+
+            <!-- PANEL 1: UPI PAYMENT -->
+            <div id="panel-upi" class="cm-method-panel mb-4">
+              <h6 class="fw-bold mb-3" style="color: var(--cm-navy);">Select UPI App (Demo)</h6>
+              <div class="row g-2 mb-3">
+                {% for app_name in demo_upi_apps %}
+                  <div class="col-6">
+                    <label class="cm-sub-option d-flex align-items-center gap-2 w-100 {% if loop.first %}selected{% endif %}">
+                      <input type="radio" name="upi_app" value="{{ app_name }}" class="form-check-input mt-0" {% if loop.first %}checked{% endif %}>
+                      <span class="fw-semibold small" style="color: var(--cm-navy);">{{ app_name }}</span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+              <div>
+                <label class="form-label small fw-semibold">Demo UPI ID (Optional)</label>
+                <input type="text" name="upi_id" class="form-control" placeholder="e.g. student.demo@okaxis">
+                <div class="form-text small">Demonstration only — never enter a real UPI PIN or OTP.</div>
+              </div>
+            </div>
+
+            <!-- PANEL 2: CREDIT / DEBIT CARD -->
+            <div id="panel-card" class="cm-method-panel mb-4 d-none">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0" style="color: var(--cm-navy);">Credit / Debit Card (Demo)</h6>
+                <button type="button" id="fillDemoCardBtn" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                  <i class="fas fa-magic me-1"></i>Fill Sample Card
+                </button>
+              </div>
+              <div class="row g-3">
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Cardholder Name</label>
+                  <input type="text" name="cardholder_name" id="cardholderName" class="form-control" placeholder="e.g. Rahul Sharma">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-semibold">Demo Card Number</label>
+                  <input type="text" name="card_number" id="cardNumber" class="form-control" maxlength="19" placeholder="4242 4242 4242 4242" inputmode="numeric">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Expiry Date (MM/YY)</label>
+                  <input type="text" name="card_expiry" id="cardExpiry" class="form-control" maxlength="5" placeholder="12/28">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold">Demo CVV</label>
+                  <input type="password" name="card_cvv" id="cardCvv" class="form-control" maxlength="4" placeholder="123" inputmode="numeric">
+                </div>
+              </div>
+              <div class="alert small mt-3 mb-0 rounded-3" style="background: rgba(238,226,220,0.65); border: 1px solid var(--cm-line); color: var(--cm-navy);">
+                <i class="fas fa-shield-alt me-1" style="color: var(--cm-rose);"></i>
+                <strong>Privacy Notice:</strong> Demo card inputs are validated for format only and are never saved in the database.
+              </div>
+            </div>
+
+            <!-- PANEL 3: NET BANKING -->
+            <div id="panel-netbanking" class="cm-method-panel mb-4 d-none">
+              <h6 class="fw-bold mb-3" style="color: var(--cm-navy);">Select Demo Bank</h6>
+              <div class="row g-2">
+                {% for bank in demo_banks %}
+                  <div class="col-sm-6">
+                    <label class="cm-sub-option d-flex align-items-center gap-2 w-100 {% if loop.first %}selected{% endif %}">
+                      <input type="radio" name="bank_name" value="{{ bank }}" class="form-check-input mt-0" {% if loop.first %}checked{% endif %}>
+                      <span class="fw-semibold small" style="color: var(--cm-navy);">{{ bank }}</span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+              <div class="form-text small mt-2">Simulated campus bank gateway — no bank login credentials required.</div>
+            </div>
+
+            <!-- PANEL 4: WALLET -->
+            <div id="panel-wallet" class="cm-method-panel mb-4 d-none">
+              <h6 class="fw-bold mb-3" style="color: var(--cm-navy);">Select Demo Wallet</h6>
+              <div class="row g-2">
+                {% for w_name in demo_wallets %}
+                  <div class="col-sm-6">
+                    <label class="cm-sub-option d-flex align-items-center gap-2 w-100 {% if loop.first %}selected{% endif %}">
+                      <input type="radio" name="wallet_name" value="{{ w_name }}" class="form-check-input mt-0" {% if loop.first %}checked{% endif %}>
+                      <span class="fw-semibold small" style="color: var(--cm-navy);">{{ w_name }}</span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Simulation Mode Toggle -->
+            <div class="p-3 rounded-3 border mb-4" style="background: rgba(238,226,220,0.55);">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <span class="fw-bold small d-block" style="color: var(--cm-navy);">
+                    <i class="fas fa-flask me-1" style="color: var(--cm-rose);"></i>Demo Simulation Outcome
+                  </span>
+                  <small class="text-muted">Test both successful and failed payment flows safely</small>
+                </div>
+                <div class="btn-group btn-group-sm" role="group">
+                  <input type="radio" class="btn-check" name="simulate_outcome" id="simSuccess" value="success" checked>
+                  <label class="btn btn-outline-success fw-semibold" for="simSuccess">Simulate Success</label>
+                  <input type="radio" class="btn-check" name="simulate_outcome" id="simFailed" value="failed">
+                  <label class="btn btn-outline-danger fw-semibold" for="simFailed">Simulate Failure</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- PAY NOW BUTTON -->
+            <button type="submit" id="payNowBtn" class="btn cm-pay-btn w-100 py-3 rounded-pill fw-bold fs-5 shadow-sm mb-3">
+              <i class="fas fa-lock me-2"></i>Pay Now ₹{{ "%.2f"|format(total_amount) }}
+            </button>
+
+            <div class="text-center small text-muted">
+              <i class="fas fa-check-circle me-1" style="color: var(--cm-rose);"></i>
+              Protected by CollegeMarket Demo Checkout &bull; Instant digital receipt &amp; unique Transaction ID
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ANIMATED PAYMENT PROCESSING OVERLAY -->
+<div class="cm-processing-overlay" id="processingOverlay" aria-hidden="true">
+  <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 text-center bg-white" style="max-width: 400px; width: 100%;">
+    <div class="mb-3">
+      <div class="spinner-border" style="width: 3.25rem; height: 3.25rem; color: var(--cm-rose);" role="status">
+        <span class="visually-hidden">Processing...</span>
+      </div>
+    </div>
+    <h5 class="fw-bold mb-1" style="color: var(--cm-navy);">Processing Demo Payment</h5>
+    <p class="text-muted small mb-3" id="processingStatusText">Connecting to CollegeMarket Demo Gateway&hellip;</p>
+    <div class="progress rounded-pill" style="height: 6px;">
+      <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%; background-color: var(--cm-rose);"></div>
+    </div>
+    <small class="text-muted mt-3 d-block">Please do not refresh or press Back.</small>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var categoryInput = document.getElementById('paymentCategoryInput');
+    var tabs = document.querySelectorAll('.cm-method-tab');
+    var panels = document.querySelectorAll('.cm-method-panel');
+    var cardInputs = ['cardholderName', 'cardNumber', 'cardExpiry', 'cardCvv'].map(function(id) {
+      return document.getElementById(id);
+    });
+
+    function switchCategory(cat) {
+      categoryInput.value = cat;
+      tabs.forEach(function(t) {
+        t.classList.toggle('active', t.getAttribute('data-category') === cat);
+      });
+      panels.forEach(function(p) {
+        p.classList.toggle('d-none', p.id !== 'panel-' + cat);
+      });
+      cardInputs.forEach(function(inp) {
+        if (inp) { inp.required = (cat === 'card'); }
+      });
+    }
+
+    tabs.forEach(function(tab) {
+      tab.addEventListener('click', function() {
+        switchCategory(this.getAttribute('data-category'));
+      });
+    });
+
+    document.querySelectorAll('.cm-sub-option input[type="radio"]').forEach(function(radio) {
+      radio.addEventListener('change', function() {
+        var groupName = this.name;
+        document.querySelectorAll('.cm-sub-option input[name="' + groupName + '"]').forEach(function(r) {
+          r.closest('.cm-sub-option').classList.toggle('selected', r.checked);
+        });
+      });
+    });
+
+    var fillBtn = document.getElementById('fillDemoCardBtn');
+    if (fillBtn) {
+      fillBtn.addEventListener('click', function() {
+        document.getElementById('cardholderName').value = {{ session.name|tojson }};
+        document.getElementById('cardNumber').value = '4242 4242 4242 4242';
+        document.getElementById('cardExpiry').value = '12/28';
+        document.getElementById('cardCvv').value = '123';
+      });
+    }
+
+    var cardNumEl = document.getElementById('cardNumber');
+    if (cardNumEl) {
+      cardNumEl.addEventListener('input', function(e) {
+        var digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+        e.target.value = digits.replace(/(.{4})/g, '$1 ').trim();
+      });
+    }
+
+    var form = document.getElementById('checkoutForm');
+    var overlay = document.getElementById('processingOverlay');
+    var payBtn = document.getElementById('payNowBtn');
+    var statusText = document.getElementById('processingStatusText');
+    var isSubmitting = false;
+
+    form.addEventListener('submit', function(e) {
+      if (isSubmitting) {
+        e.preventDefault();
+        return;
+      }
+      if (!form.checkValidity()) {
+        return;
+      }
+      e.preventDefault();
+      isSubmitting = true;
+      payBtn.disabled = true;
+      overlay.classList.add('show');
+
+      setTimeout(function() {
+        statusText.textContent = 'Generating Transaction ID & verifying order...';
+      }, 450);
+
+      setTimeout(function() {
+        form.submit();
+      }, 1000);
+    });
+  });
+</script>
+{% endblock %}
